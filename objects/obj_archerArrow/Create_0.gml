@@ -1,15 +1,16 @@
 /// @description Insert description here
 // You can write your code in this editor
 
-physics = PhysicsMonomanager.construct(self, undefined);
-physics.appliesFrictionStack++;
+PhysicsMonomanager.assignInterface(self, undefined);
+ifPhysics.appliesFrictionStack++;
+ifPhysics.isFlyingStack++;
 
-physics.hSpd = spd*dcos(dir);
-physics.vSpd = spd*-dsin(dir);
+PhysicsMonomanager.setHSpeed(ifPhysics,  spd*dcos(dir));
+PhysicsMonomanager.setVSpeed(ifPhysics,  spd*-dsin(dir));
 
 image_angle = dir;
 
-PhysicsMonomanager.applySpeed(physics);
+PhysicsMonomanager.applySpeed(ifPhysics);
 
 hitEnemies = ds_map_create();
 piercesCur = 0;
@@ -21,19 +22,20 @@ trailCooldownFramesHeavy = 1;
 trailCooldownFramesCur = 0;
 
 if (isHeavy) {
-	physics.hSpd += playerHSpd;
-	physics.vSpd += playerVSpd;
-	var curPlayerSpd = point_distance(0, 0, physics.hSpd, physics.vSpd);
+	ifPhysics.hSpd += playerHSpd;
+	ifPhysics.vSpd += playerVSpd;
+	var curPlayerSpd = point_distance(0, 0, ifPhysics.hSpd, ifPhysics.vSpd);
 	var spdRatio = curPlayerSpd/25;
 	dmg += spdRatio*4;
 	knockback += spdRatio*8;
 }
 
 function deflect(newDirI) {
+	StyleSubmanager.addStyle(100, "DEFLECTED");
 	dir = newDirI;
 	
-	physics.hSpd = spd*dcos(dir);
-	physics.vSpd = spd*-dsin(dir);
+	PhysicsMonomanager.setHSpeed(ifPhysics,  spd*dcos(dir));
+	PhysicsMonomanager.setVSpeed(ifPhysics,  spd*-dsin(dir));
 	
 	ds_map_clear(hitEnemies);
 

@@ -1,7 +1,11 @@
 /// @description Insert description here
 // You can write your code in this editor
 
-physics = PhysicsMonomanager.construct(self, DEFAULT_FRICTION);
+PhysicsMonomanager.assignInterface(self, DEFAULT_FRICTION);
+
+DEBUG_isInvisible = false;
+
+currencyDrop = 5;
 
 detection = {
 	_p: other,
@@ -9,8 +13,8 @@ detection = {
 	detectionRange: 360,
 	step: function() {
 		if (
-			!collision_line(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y, obj_collision, false, false) &&
-			point_distance(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y) <= detectionRange
+			!collision_line(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y, obj_collision, false, false) &&
+			point_distance(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y) <= detectionRange
 		) {
 			isDetecting = true;
 		}else {
@@ -64,11 +68,14 @@ electricityDebuff = {
 					curEnemy.electricityDebuff.isActive
 				) {
 					EnemySubmanager.damageEnemyElectric(curEnemy, dmgI);
+					if (!instance_exists(curEnemy)) {
+						StyleSubmanager.addStyle(120, "WIRELESS FIDELITY");
+					}
 				}
 			}
 			
 			
-			/*curDir = point_direction(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y)+180;
+			/*curDir = point_direction(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y)+180;
 			var nearestEnemy = undefined;
 			var nearestEnemyDist = undefined;
 			for (var i = 0; i < instance_number(obj_enemyParent); i++) {
@@ -123,6 +130,8 @@ fireDebuff = {
 		var stackDec = min(curStacks, dmgI);
 		curStacks -= stackDec;
 		EnemySubmanager.damageEnemyFire(_p, stackDec*dmgPerStack);
+		if (!instance_exists(_p))
+			StyleSubmanager.addStyle(100, "SCARBURNED");
 		if (curStacks <= 0) {
 			curStacks = 0;
 			isActive = false;
@@ -136,6 +145,7 @@ fireDebuff = {
 				stackFramesCur = 0;
 				curStacks--;
 				EnemySubmanager.damageEnemyFire(_p, dmgPerStackGradual);
+				if (_p.hlth < 0) StyleSubmanager.addStyle(50, "SMOKED");
 				if (curStacks <= 0) {
 					curStacks = 0;
 					isActive = false;
@@ -164,9 +174,9 @@ thrownDebuff = {
 					if (instance_exists(curEnemy) && !ds_map_exists(_s.hitEnemies, curEnemy.id) && place_meeting(x, y, curEnemy)) {
 						ds_map_add(_s.hitEnemies, curEnemy.id, pointer_null);
 						EnemySubmanager.stunEnemyTemporary(curEnemy, 40);
-						PhysicsMonomanager.setHSpeed(curEnemy.physics, physics.hSpd);
-						PhysicsMonomanager.setVSpeed(curEnemy.physics, physics.vSpd);
-						//PhysicsMonomanager.applyKnockback(curEnemy.physics, 9, point_direction(0, 0, physics.hSpd, physics.vSpd));
+						PhysicsMonomanager.setHSpeed(curEnemy.ifPhysics, ifPhysics.hSpd);
+						PhysicsMonomanager.setVSpeed(curEnemy.ifPhysics, ifPhysics.vSpd);
+						//PhysicsMonomanager.applyKnockback(curEnemy.ifPhysics, 9, point_direction(0, 0, ifPhysics.hSpd, ifPhysics.vSpd));
 						EnemySubmanager.damageEnemy(curEnemy, 4);
 					audio_play_sound(snd_archerBallistaHit, 0, false, 0.75, 0, 1.5+random(0.2));
 					}
@@ -203,8 +213,9 @@ function notifyStunEnd() {
 	
 }
 
-function initialize(hlthI, enemyTypeI) {
-	hlth = hlthI;
-	hlthMax = hlthI;
+function initialize(enemyTypeI) {
 	enemyType = enemyTypeI;
+	hlth = enemyType.initialMaxHlth;
+	hlthMax = enemyType.initialMaxHlth;
+	currencyDrop = enemyType.currencyDrop;
 }

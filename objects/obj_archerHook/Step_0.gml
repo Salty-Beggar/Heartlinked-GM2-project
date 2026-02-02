@@ -2,13 +2,13 @@
 // You can write your code in this editor
 
 lifetime--;
-if (lifetime <= 0 || physics.isColliding) {
+if (lifetime <= 0 || ifPhysics.isColliding) {
 	instance_destroy();
 	obj_playerArcher.hook.start(x, y); // OBSERVATION_PLAYER004: The hook should also work for the chaincutter.
 }
 
-PhysicsMonomanager.applySpeed(physics);
-PhysicsMonomanager.applyCollision(physics);
+PhysicsMonomanager.applySpeed(ifPhysics);
+PhysicsMonomanager.applyCollision(ifPhysics);
 
 
 if (lifetime < 5) {

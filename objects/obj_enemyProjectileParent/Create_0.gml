@@ -1,7 +1,8 @@
 /// @description Insert description here
 // You can write your code in this editor
 
-physics = PhysicsMonomanager.construct(self, DEFAULT_FRICTION);
+PhysicsMonomanager.assignInterface(self, DEFAULT_FRICTION);
+ifPhysics.isFlyingStack++;
 
 curSpd = undefined;
 accSpd = undefined;

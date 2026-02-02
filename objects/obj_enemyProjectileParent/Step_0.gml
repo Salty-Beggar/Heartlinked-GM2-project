@@ -1,15 +1,15 @@
 /// @description Insert description here
 // You can write your code in this editor
 
-physics.hSpd = dcos(dir)*curSpd;
-physics.vSpd = -dsin(dir)*curSpd;
+PhysicsMonomanager.setHSpeed(ifPhysics,  dcos(dir)*curSpd);
+PhysicsMonomanager.setVSpeed(ifPhysics,  -dsin(dir)*curSpd);
 curSpd += accSpd;
 
-PhysicsMonomanager.applySpeed(physics);
+PhysicsMonomanager.applySpeed(ifPhysics);
 
-if (place_meeting(x, y, CURRENT_MEMBER_INST)) {
+if (place_meeting(x, y, TARGET_MEMBER_INST)) {
 	instance_destroy();
-	PartySubmanager.damageCurrentMember(dmg);
+	PartySubmanager.damageTaggedMember(dmg);
 }
 
 if (place_meeting(x, y, obj_collision)) {

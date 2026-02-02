@@ -3,7 +3,7 @@
 
 // Inherit the parent event
 event_inherited();
-initialize(8, undefined);
+initialize(ENEMY_TYPE.bear);
 
 notifyStunStart = function() {
 	aiManager.canMoveStack++;
@@ -16,7 +16,7 @@ notifyStunEnd = function() {
 	attack.canBeDoneStack--;
 }
 
-enum bear_aiModes { // OBSERVATION_ENEMY001: how should enemy enums be organized?
+enum bear_aiModes {
 	slow,
 	fast
 }
@@ -40,12 +40,12 @@ aiManager = {
 			
 			if (curMode == bear_aiModes.slow) {
 				PhysicsMonomanager.targetMaxSpeedToDirection(
-					_p.physics, slowMaxSpd, accSpd, point_direction(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y)
+					_p.ifPhysics, slowMaxSpd, accSpd, point_direction(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y)
 				);
 			}else {
 				curChance = initialChance;
 				PhysicsMonomanager.targetMaxSpeedToDirection(
-					_p.physics, fastMaxSpd, accSpd, point_direction(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y)
+					_p.ifPhysics, fastMaxSpd, accSpd, point_direction(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y)
 				);
 			}
 		}
@@ -116,7 +116,7 @@ attack = {
 	},
 	
 	slashHitFunction: function(instI) {
-		PartySubmanager.damageCurrentMember(dmg);
+		PartySubmanager.damageTaggedMember(dmg);
 	},
 	
 	startCooldown: function() {
@@ -139,7 +139,7 @@ attack = {
 		//_p.stun.canBeStunnedStack++;
 		delayFramesCur = (_p.aiManager.curMode == bear_aiModes.slow) ? delayFrames : delayFramesRunning;
 		_p.aiManager.canMoveStack++;
-		direction = point_direction(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y);
+		direction = point_direction(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y);
 	},
 	
 	stopDelay: function() {
@@ -158,7 +158,7 @@ attack = {
 		_p.aiManager.canMoveStack++;
 		_p.dodge.canBeDoneStack++;
 		var targetMap = ds_map_create();
-		ds_map_add(targetMap, CURRENT_MEMBER_INST, pointer_null); // OBSERVATION_ACTIONOBJECT001: This will cause an error when the member type switches in the middle of the attack.
+		ds_map_add(targetMap, TARGET_MEMBER_INST, pointer_null); // OBSERVATION_ACTIONOBJECT001: This will cause an error when the member type switches in the middle of the attack.
 		_p.slash.startDefault(
 			3,
 			spr_bearAttack,
@@ -170,7 +170,7 @@ attack = {
 		animationFrame = 0;
 	},
 	step: function() {
-		if (_p.aiManager.curMode == bear_aiModes.fast && !isDelaying && !_p.slash.isBeingDone && _p.stun.isStunnedStack == 0 && !isInCooldown) audio_sound_gain(threatSound, max(0, 1-point_distance(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y)/soundDistance)*0.6, 0);
+		if (_p.aiManager.curMode == bear_aiModes.fast && !isDelaying && !_p.slash.isBeingDone && _p.stun.isStunnedStack == 0 && !isInCooldown) audio_sound_gain(threatSound, max(0, 1-point_distance(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y)/soundDistance)*0.6, 0);
 		else audio_sound_gain(threatSound, 0, 0);
 		
 		if (isBeingDone) {
@@ -194,7 +194,7 @@ attack = {
 			}
 		}
 		
-		if (!isDelaying && !isInCooldown && canBeDoneStack == 0 && !isBeingDone && point_distance(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y) < triggerDistance) {
+		if (!isDelaying && !isInCooldown && canBeDoneStack == 0 && !isBeingDone && point_distance(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y) < triggerDistance) {
 			startDelay();
 		}
 		
@@ -240,10 +240,10 @@ dodge = {
 		cooldownFramesCur = cooldownFrames;
 		isInCooldown = true;
 		
-		var dodgeDirection = point_direction(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y);
+		var dodgeDirection = point_direction(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y);
 		dodgeDirection += choose(-1, 1)*angleAdd;
-		_p.physics.hSpd = dcos(dodgeDirection)*force; // PHYSICS_OBSERVATION001
-		_p.physics.vSpd = -dsin(dodgeDirection)*force; // PHYSICS_OBSERVATION001
+		PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(dodgeDirection)*force);
+		PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(dodgeDirection)*force);
 	},
 	stop: function() {
 		isBeingDone = false;
@@ -259,13 +259,13 @@ dodge = {
 		if (isBeingDone) {
 			durationFramesCur--;
 			if (durationFramesCur == 0) {
-				_p.attack.direction = point_direction(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y);
+				_p.attack.direction = point_direction(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y);
 				_p.attack.start();
 				stop();
 			}
 		}
 		
-		if (canBeDoneStack == 0 && _p.aiManager.curMode == bear_aiModes.slow && !isInCooldown && point_distance(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y) < triggerDistance) {
+		if (canBeDoneStack == 0 && _p.aiManager.curMode == bear_aiModes.slow && !isInCooldown && point_distance(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y) < triggerDistance) {
 			start();
 		}
 	}

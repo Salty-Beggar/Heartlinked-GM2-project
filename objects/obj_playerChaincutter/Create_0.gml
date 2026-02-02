@@ -24,9 +24,9 @@ slashCombo = {
 	comboIndex: 0,
 	
 	isComboCoolingDown: false,
-	comboSingleCooldownFrames: 21,
+	comboSingleCooldownFrames: 22,
 	comboSingleCooldownFramesCur: 0,
-	comboCooldownFrames: 28,
+	comboCooldownFrames: 31,
 	comboCooldownFramesCur: 0,
 	
 	comboGloryFrames: 30,
@@ -65,11 +65,18 @@ slashCombo = {
 		if (instI.object_index == obj_archerArrow) {
 			instI.deflect(_p.slash.direction);
 			audio_play_sound(snd_bulletDeflection, 0, false, 1.0, 0, 0.9+random(0.2));
+		}else if (instI.object_index == obj_currencyMine) {
+			instI.hit();
+		}else if (instI.object_index == obj_collisionBreakable) {
+			instI.hit();
 		}else {
-			PhysicsMonomanager.setHSpeed(_p.physics, 0);
-			PhysicsMonomanager.setVSpeed(_p.physics, 0);
-			PhysicsMonomanager.applyKnockback(instI.physics, slashKnockback[comboIndex], _p.slash.direction);
+			PhysicsMonomanager.setHSpeed(_p.ifPhysics, 0);
+			PhysicsMonomanager.setVSpeed(_p.ifPhysics, 0);
+			PhysicsMonomanager.applyKnockback(instI.ifPhysics, slashKnockback[comboIndex], _p.slash.direction);
 			EnemySubmanager.damageEnemy(instI, slashDmg[comboIndex]);
+			if (!instance_exists(instI) && comboIndex == 2) {
+				StyleSubmanager.addStyle(80, "FINAL BLOW");
+			}
 			EnemySubmanager.stunEnemyTemporary(instI, 80);
 		}
 	},
@@ -82,8 +89,8 @@ slashCombo = {
 		animationFrame = 0;
 		_p.movement.canBeDoneStack++;
 		_p.canLeaveStack++;
-		PhysicsMonomanager.setHSpeed(_p.physics, dcos(InputSubmanager.joystick2.returnDirection(_p))*4);
-		PhysicsMonomanager.setVSpeed(_p.physics, -dsin(InputSubmanager.joystick2.returnDirection(_p))*4);
+		PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(INPUT_VALUE_COMMAND.joystick2.returnDirection(_p))*4);
+		PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(INPUT_VALUE_COMMAND.joystick2.returnDirection(_p))*4);
 	},
 	step: function() {
 		if (isComboCoolingDown) {
@@ -113,7 +120,7 @@ slashCombo = {
 		
 		if (clickFramesCur > 0) clickFramesCur--;
 		
-		if (mouse_check_button_pressed(mb_left)) {
+		if (InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.primary)) {
 			clickFramesCur = clickFrames;
 		}
 		
@@ -150,8 +157,14 @@ slashCombo = {
 		for (var i = 0; i < instance_number(obj_archerArrow); i++) {
 			ds_map_add(curTarget, instance_find(obj_archerArrow, i), pointer_null);
 		}
+		for (var i = 0; i < instance_number(obj_currencyMine); i++) {
+			ds_map_add(curTarget, instance_find(obj_currencyMine, i), pointer_null);
+		}
+		for (var i = 0; i < instance_number(obj_collisionBreakable); i++) {
+			ds_map_add(curTarget, instance_find(obj_collisionBreakable, i), pointer_null);
+		}
 		start();
-		_p.slash.startDefault(3, spr_playerChaincutterSlash, InputSubmanager.joystick2.returnDirection(_p), curTarget, slashHitFunction);
+		_p.slash.startDefault(3, spr_playerChaincutterSlash, INPUT_VALUE_COMMAND.joystick2.returnDirection(_p), curTarget, slashHitFunction);
 		if (comboIndex == comboSize-1) {
 			comboStop();
 			startCooldown();
@@ -196,6 +209,9 @@ chainsawSlash = {
 		var curRatio = _p.heat.value/_p.heat.valueMax;
 		curRatio = 1;
 		EnemySubmanager.damageEnemy(instI, dmg);
+		if (!instance_exists(instI)) {
+			StyleSubmanager.addStyle(80, "CHAINSAWED");
+		}
 		_p.heat.receiveHeat(1);
 		//EnemySubmanager.stunEnemyTemporary(instI, 30);
 	},
@@ -216,7 +232,7 @@ chainsawSlash = {
 			_p.slash.startDefault(
 				2,
 				spr_chaincutterSawSlash,
-				InputSubmanager.joystick2.returnDirection(_p),
+				INPUT_VALUE_COMMAND.joystick2.returnDirection(_p),
 				curTarget,
 				_cS.slashHitFunction
 			);
@@ -285,7 +301,7 @@ chainsawSlash = {
 			dissipationWindowFramesCur++;
 			if (dissipationWindowFramesCur == dissipationWindowFrames) isDissipationWindow = false;
 			else {
-				if (mouse_check_button_pressed(mb_right)) {
+				if (InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.secondary)) {
 					isDissipationWindow = false;
 					_p.flameThrow.startCharge();
 				}
@@ -295,7 +311,7 @@ chainsawSlash = {
 		if (!_p.flameThrow.isCharging && isCharging) {
 			chargeFramesCur++;
 			if (chargeFramesCur == attackChargeFrames) audio_play_sound(snd_defaultCharge, 0, false, 1.0, 0, 1.0);
-			if (mouse_check_button(mb_right)) {
+			if (InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.secondary)) {
 				//if (chargeFrames >= attackChargeFrames) {
 					if (!cycle.isBeingDone) {
 						if (MEMBER_TYPE.chaincutter.stamina >= staminaCost && chargeFramesCur >= attackChargeFrames) {
@@ -312,7 +328,7 @@ chainsawSlash = {
 			}
 		}
 		
-		if (!isCharging && mouse_check_button(mb_right)) {
+		if (!isCharging && InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.secondary)) {
 			startCharge();
 		}
 	},
@@ -364,7 +380,7 @@ chainsawSlash_old = {
 			_p.slash.startDefault(
 				2,
 				spr_chaincutterSawSlash,
-				InputSubmanager.joystick2.returnDirection(_p),
+				INPUT_VALUE_COMMAND.joystick2.returnDirection(_p),
 				curTarget,
 				_cS.slashHitFunction
 			);
@@ -427,7 +443,7 @@ chainsawSlash_old = {
 		if (isCharging) {
 			chargeFramesCur++;
 			if (chargeFramesCur == attackChargeFrames) audio_play_sound(snd_defaultCharge, 0, false, 1.0, 0, 1.0);
-			if (!mouse_check_button(mb_right)) {
+			if (!InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.secondary)) {
 				if (MEMBER_TYPE.chaincutter.stamina >= 30 && chargeFramesCur >= attackChargeFrames) {
 					MEMBER_TYPE.chaincutter.stamina -= 30;
 					start();
@@ -436,7 +452,7 @@ chainsawSlash_old = {
 			}
 		}
 		
-		if (!isCharging && mouse_check_button(mb_right)) {
+		if (!isCharging && InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.secondary)) {
 			startCharge();
 		}
 	},
@@ -478,6 +494,10 @@ flameThrow = {
 		var curChargeRatio = min(1, chargeFramesCur/chargeFrames);
 		var curRatio = _p.heat.value/_p.heat.valueMax;
 		
+		if (curRatio != 0) {
+			StyleSubmanager.addStyle(80, "DISSIPATED");
+		}
+		
 		//curRatio = 1;
 		
 		var dmgBase = 0.8;
@@ -501,7 +521,7 @@ flameThrow = {
 				"Instances",
 				obj_chaincutterFireProj,
 				{
-					dir: InputSubmanager.joystick2.returnDirection(_p)+choose(1, -1)*irandom(angleDiffBase+curChargeRatio*angleDiffVar),
+					dir: INPUT_VALUE_COMMAND.joystick2.returnDirection(_p)+choose(1, -1)*irandom(angleDiffBase+curChargeRatio*angleDiffVar),
 					spd: spdBase+curChargeRatio*spdVar+random(spdVarBase+curChargeRatio*spdVarVar),
 					lifetime: lifetimeBase+curChargeRatio*lifetimeVar,
 					dmg: dmgBase+curChargeRatio*dmgVar,
@@ -515,7 +535,7 @@ flameThrow = {
 	step: function() {
 		if (isCharging) {
 			chargeFramesCur++;
-			if (!mouse_check_button(mb_right)) {
+			if (!InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.secondary)) {
 				stopCharge();
 				if (_p.memberType.stamina >= 20) {
 					_p.memberType.stamina -= 20;
@@ -524,7 +544,7 @@ flameThrow = {
 			}
 		}
 		
-		/*if (mouse_check_button_pressed(mb_right)) {
+		/*if (InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.secondary)) {
 			start();
 		}*/
 	},
@@ -540,8 +560,8 @@ flameThrow = {
 			var curSize = sizeBase+curChargeRatio*sizeVar;
 			
 			draw_set_color(c_orange);
-			draw_line_width(_p.x, _p.y, _p.x+dcos(InputSubmanager.joystick2.returnDirection(_p)+angleDiffBase+curChargeRatio*angleDiffVar)*curSize, _p.y-dsin(InputSubmanager.joystick2.returnDirection(_p)+angleDiffBase+curChargeRatio*angleDiffVar)*curSize, 2);
-			draw_line_width(_p.x, _p.y, _p.x+dcos(InputSubmanager.joystick2.returnDirection(_p)-(angleDiffBase+curChargeRatio*angleDiffVar))*curSize, _p.y-dsin(InputSubmanager.joystick2.returnDirection(_p)-(angleDiffBase+curChargeRatio*angleDiffVar))*curSize, 2);
+			draw_line_width(_p.x, _p.y, _p.x+dcos(INPUT_VALUE_COMMAND.joystick2.returnDirection(_p)+angleDiffBase+curChargeRatio*angleDiffVar)*curSize, _p.y-dsin(INPUT_VALUE_COMMAND.joystick2.returnDirection(_p)+angleDiffBase+curChargeRatio*angleDiffVar)*curSize, 2);
+			draw_line_width(_p.x, _p.y, _p.x+dcos(INPUT_VALUE_COMMAND.joystick2.returnDirection(_p)-(angleDiffBase+curChargeRatio*angleDiffVar))*curSize, _p.y-dsin(INPUT_VALUE_COMMAND.joystick2.returnDirection(_p)-(angleDiffBase+curChargeRatio*angleDiffVar))*curSize, 2);
 		}
 	}
 }
@@ -583,11 +603,11 @@ fireSlice = {
 			}
 		}
 		
-		if (_p.memberType.stamina >= 30 && mouse_check_button_pressed(mb_left) && _p.dash.clickFramesCur != 0) {
+		if (_p.memberType.stamina >= 30 && InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.primary) && _p.dash.clickFramesCur != 0) {
 			if (_p.slashCombo.isComboCoolingDown) _p.slashCombo.stopCooldown();
 			_p.dash.clickFramesCur = 0;
 			audio_play_sound(snd_chaincutterSlice, 0, false, 1.0, 0, 1);
-			start(InputSubmanager.joystick2.returnDirection(_p));
+			start(INPUT_VALUE_COMMAND.joystick2.returnDirection(_p));
 		}
 	}
 }
@@ -609,19 +629,20 @@ dash = { // OBSERVATION_PLAYER001: Refactor the dash.
 	
 	start: function(dirI) {
 		PartySubmanager.playerIFrames = 30;
+		_p.ifPhysics.isFlyingStack++;
 		isBeingDone = true;
 		cooldownFramesCur = cooldownFrames;
 		curDir = dirI;
 		durationFramesCur = durationFrames;
-		PhysicsMonomanager.setHSpeed(_p.physics, dcos(curDir)*spd);
-		PhysicsMonomanager.setVSpeed(_p.physics, -dsin(curDir)*spd);
+		PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(curDir)*spd);
+		PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(curDir)*spd);
 	},
 	step: function() {
 		if (cooldownFramesCur > 0) cooldownFramesCur--;
 		
 		if (isBeingDone) {
-			PhysicsMonomanager.setHSpeed(_p.physics, dcos(curDir)*spd);
-			PhysicsMonomanager.setVSpeed(_p.physics, -dsin(curDir)*spd);
+			PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(curDir)*spd);
+			PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(curDir)*spd);
 			durationFramesCur--;
 			if (durationFramesCur == 0) {
 				isBeingDone = false;
@@ -630,7 +651,7 @@ dash = { // OBSERVATION_PLAYER001: Refactor the dash.
 		}
 		
 		if (clickFramesCur > 0) clickFramesCur--;
-		if (keyboard_check_pressed(vk_shift)) clickFramesCur = clickFrames;
+		if (InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.utility)) clickFramesCur = clickFrames;
 		if (_p.isControlled && cooldownFramesCur == 0 && canBeDoneStack == 0 && clickFramesCur == 1) {
 			start(_p.lastDirection);
 			audio_play_sound(snd_archerLoad, 0, false, 1.0, 0, 1);
@@ -638,8 +659,9 @@ dash = { // OBSERVATION_PLAYER001: Refactor the dash.
 	},
 	stop: function() {
 		isBeingDone = false;
-		PhysicsMonomanager.setHSpeed(_p.physics, 0);
-		PhysicsMonomanager.setVSpeed(_p.physics, 0);
+		_p.ifPhysics.isFlyingStack--;
+		PhysicsMonomanager.setHSpeed(_p.ifPhysics, 0);
+		PhysicsMonomanager.setVSpeed(_p.ifPhysics, 0);
 	}
 }
 

@@ -21,8 +21,8 @@ shot = {
 			isCharged: isChargedI,
 			debuffStacks: 10,
 			isHeavy: isHeavyI,
-			playerHSpd: _p.physics.hSpd,
-			playerVSpd: _p.physics.vSpd
+			playerHSpd: _p.ifPhysics.hSpd,
+			playerVSpd: _p.ifPhysics.vSpd
 		});
 	},
 	startBolt: function(dirI, spdI, dmgI, colorI, knockbackI, piercesI, isChargedI, ratioI) {
@@ -36,8 +36,8 @@ shot = {
 			isCharged: isChargedI,
 			debuffStacks: 10,
 			ratio: ratioI,
-			memberHSpd: _p.physics.hSpd,
-			memberVSpd: _p.physics.vSpd
+			memberHSpd: _p.ifPhysics.hSpd,
+			memberVSpd: _p.ifPhysics.vSpd
 		});
 	}
 }
@@ -74,12 +74,12 @@ shooting = {
 	},
 	
 	weakShot: {
-		dmg: 2,
+		dmg: 3,
 		spd: 8,
 		chargeFrames: undefined,
 		color: c_lime,
 		recoilFrames: 1,
-		knockback: 3,
+		knockback: 4,
 		//stuns: false,
 		//stunFrames: 0,
 		pierces: 4,
@@ -90,12 +90,12 @@ shooting = {
 		isHeavy: false
 	},
 	strongShot: {
-		dmg: 7,
+		dmg: 8,
 		spd: 10,
 		chargeFrames: 22,
 		color: c_orange,
 		recoilFrames: 1,
-		knockback: 3,
+		knockback: 5,
 		//stuns: true,
 		//stunFrames: 40,
 		pierces: 4,
@@ -157,17 +157,17 @@ shooting = {
 		if (isDelaying) {
 			delayFramesCur--;
 			var dashForce = 9.4;
-			if (mouse_check_button_pressed(mb_left)) {
+			if (InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.primary)) {
 				PartySubmanager.playerIFrames = 20;
-				PhysicsMonomanager.setHSpeed(_p.physics, dcos(_p.lastDirection)*dashForce);
-				PhysicsMonomanager.setVSpeed(_p.physics, -dsin(_p.lastDirection)*dashForce);
+				PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(_p.lastDirection)*dashForce);
+				PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(_p.lastDirection)*dashForce);
 				stopDelay();
 				if (_p.memberType.stamina >= chargedShot.staminaCost) shoot(chargedShot);
 				else audio_play_sound(snd_archerReload, 0, false, 0.3, 0, 0.4+random(0.2));
 			}else if (delayFramesCur == 0) {
 				PartySubmanager.playerIFrames = 20;
-				PhysicsMonomanager.setHSpeed(_p.physics, dcos(_p.lastDirection)*dashForce);
-				PhysicsMonomanager.setVSpeed(_p.physics, -dsin(_p.lastDirection)*dashForce);
+				PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(_p.lastDirection)*dashForce);
+				PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(_p.lastDirection)*dashForce);
 				stopDelay();
 				shoot(strongShot);
 			}
@@ -191,7 +191,7 @@ shooting = {
 					audio_play_sound(snd_defaultCharge, 0, false, 1.0, 0, 1.0+(array_length(shotTypes)-i-2)*0.2);
 				}
 			}
-			if (!mouse_check_button(mb_left)) { // OBSERVATION_INPUT001.
+			if (!InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.primary)) { 
 				var wasShotSuccesful = doShotAction();
 				stopCharge();
 				if (wasShotSuccesful) {
@@ -202,11 +202,11 @@ shooting = {
 		}
 		
 		if (clickFramesCur > 0) clickFramesCur--;
-		if (!keyboard_check(vk_shift) && mouse_check_button(mb_left)) {
+		if (!InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.utility) && InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.primary)) {
 			clickFramesCur = clickFrames;
 		}
 		
-		if (canBeDoneStack == 0 && !isCharging && clickFramesCur > 0) { // OBSERVATION_INPUT001.
+		if (canBeDoneStack == 0 && !isCharging && clickFramesCur > 0) { 
 			startCharge();
 		}
 	},
@@ -236,7 +236,7 @@ shooting = {
 	shoot: function(typeI) {
 		audio_play_sound(snd_archerReload, 0, false, 0.3, 0, 0.8+random(0.3));
 		_p.shot.start(
-			InputSubmanager.joystick2.returnDirection(_p), typeI.spd, typeI.dmg, typeI.color, typeI.knockback, typeI.pierces, typeI.isCharged,
+			INPUT_VALUE_COMMAND.joystick2.returnDirection(_p), typeI.spd, typeI.dmg, typeI.color, typeI.knockback, typeI.pierces, typeI.isCharged,
 			typeI.isHeavy
 		);
 		if (typeI.costsStamina) _p.memberType.stamina -= typeI.staminaCost;
@@ -270,9 +270,9 @@ hook = {
 	curXTarget: undefined,
 	curYTarget: undefined,
 	
-	ropeFrames: 300,
-	ropeFramesCur: 300,
-	ropeHookCost: 300,
+	ropeFrames: 100,
+	ropeFramesCur: 100,
+	ropeHookCost: 100,
 	
 	isCharging: false,
 	chargeFrames: 25,
@@ -331,6 +331,7 @@ hook = {
 	
 	start: function(xTargI, yTargI) {
 		audio_play_sound(snd_sentinelLand, 0, false, 1.0, 0, 1.5);
+		_p.ifPhysics.isFlyingStack++;
 		isBeingDone = true;
 		isHookingEnemy = false;
 		_p.movement.canBeDoneStack++;
@@ -347,6 +348,7 @@ hook = {
 		_p.canLeaveStack++;
 		_p.shooting.canBeDoneStack++;
 		EnemySubmanager.stunEnemy(enemyTargI, true);
+		StyleSubmanager.addStyle(50, "GRAPPLED");
 	},
 	step: function() {
 		ropeFramesCur++;
@@ -360,19 +362,19 @@ hook = {
 				if (!isSpinning) {
 					var curForce = force;
 				
-					PhysicsMonomanager.addHSpeed(_p.physics, dcos(curAngle)*curForce);
-					PhysicsMonomanager.addVSpeed(_p.physics, -dsin(curAngle)*curForce);
+					PhysicsMonomanager.addHSpeed(_p.ifPhysics, dcos(curAngle)*curForce);
+					PhysicsMonomanager.addVSpeed(_p.ifPhysics, -dsin(curAngle)*curForce);
 				}else {
 					curSpinAngle += curSpinSpd*spinDir*2;
 					_p.x = curXTarget+dcos(curSpinAngle)*curSpinDist;
 					_p.y = curYTarget-dsin(curSpinAngle)*curSpinDist;
-					PhysicsMonomanager.setHSpeed(_p.physics, dcos(curSpinAngle+90)*curSpinSpd);
-					PhysicsMonomanager.setVSpeed(_p.physics, -dsin(curSpinAngle+90)*curSpinSpd);
+					PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(curSpinAngle+90)*curSpinSpd);
+					PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(curSpinAngle+90)*curSpinSpd);
 				}
 				
 				if (
 			
-					point_distance(_p.x, _p.y, curXTarget, curYTarget) <= point_distance(0, 0, _p.physics.hSpd, _p.physics.vSpd)
+					point_distance(_p.x, _p.y, curXTarget, curYTarget) <= point_distance(0, 0, _p.ifPhysics.hSpd, _p.ifPhysics.vSpd)
 				) {
 					if (isSpinning) stopSpin();
 					stop(true);
@@ -380,29 +382,29 @@ hook = {
 				
 			}else {
 				var curAngle = point_direction(curEnemyTarg.x, curEnemyTarg.y, _p.x, _p.y);
-				PhysicsMonomanager.addHSpeed(curEnemyTarg.physics, dcos(curAngle)*force);
-				PhysicsMonomanager.addVSpeed(curEnemyTarg.physics, -dsin(curAngle)*force);
+				PhysicsMonomanager.addHSpeed(curEnemyTarg.ifPhysics, dcos(curAngle)*force);
+				PhysicsMonomanager.addVSpeed(curEnemyTarg.ifPhysics, -dsin(curAngle)*force);
 				
 				if (
 			
-					point_distance(_p.x, _p.y, curEnemyTarg.x, curEnemyTarg.y) <= point_distance(0, 0, curEnemyTarg.physics.hSpd, curEnemyTarg.physics.vSpd)
+					point_distance(_p.x, _p.y, curEnemyTarg.x, curEnemyTarg.y) <= point_distance(0, 0, curEnemyTarg.ifPhysics.hSpd, curEnemyTarg.ifPhysics.vSpd)
 				) {
 					stop(true);
 				}
 			}
-			if (isBeingDone && keyboard_check_pressed(vk_shift)) {
+			if (isBeingDone && InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.utility)) {
 				if (isSpinning) stopSpin();
 				stop();
 			}
-			else if (false && isBeingDone && _p.memberType.stamina >= 30 && mouse_check_button_pressed(mb_left)) {
+			else if (false && isBeingDone && _p.memberType.stamina >= 30 && InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.primary)) {
 				if (isSpinning) stopSpin();
 				
 				_p.memberType.stamina -= 25;
 				_p.shooting.clickFramesCur = 0;
 				var ratioMax = 10;
-				var curRatio = min(1, point_distance(0, 0, _p.physics.hSpd, _p.physics.vSpd)/ratioMax);
+				var curRatio = min(1, point_distance(0, 0, _p.ifPhysics.hSpd, _p.ifPhysics.vSpd)/ratioMax);
 				if (isHookingEnemy)
-					curRatio = min(1, point_distance(0, 0, curEnemyTarg.physics.hSpd, curEnemyTarg.physics.vSpd)/ratioMax);
+					curRatio = min(1, point_distance(0, 0, curEnemyTarg.ifPhysics.hSpd, curEnemyTarg.ifPhysics.vSpd)/ratioMax);
 				
 				var speedBase = 2;
 				var speedVar = 4;
@@ -414,7 +416,7 @@ hook = {
 				var knockbackVar = 10;
 				
 				_p.shot.startBolt(
-					InputSubmanager.joystick2.returnDirection(_p),
+					INPUT_VALUE_COMMAND.joystick2.returnDirection(_p),
 					speedBase+curRatio*speedVar,
 					dmgBase+curRatio*dmgVar,
 					c_white,
@@ -429,8 +431,8 @@ hook = {
 			}
 		}
 		
-		if (canBeDoneStack == 0 && !isInCooldown && _p.isControlled && !isCharging && keyboard_check_pressed(vk_shift)) {
-			//start(global.getMouseX(), global.getMouseY());
+		if (canBeDoneStack == 0 && !isInCooldown && _p.isControlled && !isCharging && InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.utility)) {
+			//start(ScreenManager.getMouseX(), ScreenManager.getMouseY());
 			startCharge();
 		}
 		
@@ -440,14 +442,14 @@ hook = {
 			curRatio = min(curRatio, ropeFramesCur/ropeHookCost);
 			var linearRatio = curRatio;
 			//curRatio = dsin(curRatio*90);
-			if (!keyboard_check(vk_shift)) {
-				startHook(InputSubmanager.joystick2.returnDirection(_p), hookSpd, 0, c_white, 0, curRatio*hookLifetime);
+			if (!InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.utility)) {
+				startHook(INPUT_VALUE_COMMAND.joystick2.returnDirection(_p), hookSpd, 0, c_white, 0, curRatio*hookLifetime);
 				stopCharge();
 				ropeFramesCur -= linearRatio*ropeHookCost;
-			}else if (_p.memberType.stamina >= 25 && mouse_check_button_pressed(mb_left)) {
+			}else if (_p.memberType.stamina >= 25 && InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.primary)) {
 				_p.memberType.stamina -= 25;
-				var wireX = _p.x+dcos(InputSubmanager.joystick2.returnDirection(_p))*hookSpd*hookLifetime*curRatio;
-				var wireY = _p.y-dsin(InputSubmanager.joystick2.returnDirection(_p))*hookSpd*hookLifetime*curRatio;
+				var wireX = _p.x+dcos(INPUT_VALUE_COMMAND.joystick2.returnDirection(_p))*hookSpd*hookLifetime*curRatio;
+				var wireY = _p.y-dsin(INPUT_VALUE_COMMAND.joystick2.returnDirection(_p))*hookSpd*hookLifetime*curRatio;
 				_p.wireTrap.start(wireX, wireY);
 				audio_play_sound(snd_archerLoad, 0, false, 1.0, 0, 1.0);
 				stopCharge();
@@ -464,6 +466,7 @@ hook = {
 	},
 	stop: function(immediateStopI) {
 		isBeingDone = false;
+		_p.ifPhysics.isFlyingStack--;
 		audio_play_sound(snd_archerLoad, 0, false, 1.0, 0, 1.0);
 		if (!isHookingEnemy) _p.movement.canBeDoneStack--;
 		else {
@@ -473,16 +476,16 @@ hook = {
 		PartySubmanager.playerIFrames += 15;
 		if (immediateStopI) {
 			if (!isHookingEnemy) {
-				PhysicsMonomanager.setHSpeed(_p.physics, 0);
-				PhysicsMonomanager.setVSpeed(_p.physics, 0);
+				PhysicsMonomanager.setHSpeed(_p.ifPhysics, 0);
+				PhysicsMonomanager.setVSpeed(_p.ifPhysics, 0);
 			}else {
-				PhysicsMonomanager.setHSpeed(curEnemyTarg.physics, 0);
-				PhysicsMonomanager.setVSpeed(curEnemyTarg.physics, 0);
+				PhysicsMonomanager.setHSpeed(curEnemyTarg.ifPhysics, 0);
+				PhysicsMonomanager.setVSpeed(curEnemyTarg.ifPhysics, 0);
 			}
 		}else {
 			if (!isHookingEnemy) {
-				PhysicsMonomanager.setHSpeed(_p.physics, _p.physics.hSpd*0.75);
-				PhysicsMonomanager.setVSpeed(_p.physics, _p.physics.vSpd*0.75);
+				PhysicsMonomanager.setHSpeed(_p.ifPhysics, _p.ifPhysics.hSpd*0.75);
+				PhysicsMonomanager.setVSpeed(_p.ifPhysics, _p.ifPhysics.vSpd*0.75);
 			}
 		}
 		_p.shooting.canBeDoneStack--;
@@ -497,7 +500,7 @@ hook = {
 		var linearRatio = curRatio;
 		//curRatio = dsin(curRatio*90);
 		if (isCharging) {
-			var curDir = InputSubmanager.joystick2.returnDirection(_p);
+			var curDir = INPUT_VALUE_COMMAND.joystick2.returnDirection(_p);
 			draw_set_color(c_lime);
 			draw_line_width(_p.x, _p.y, _p.x+dcos(curDir)*curRatio*hookLifetime*hookSpd, _p.y-dsin(curDir)*curRatio*hookLifetime*hookSpd, 1);
 			draw_circle(_p.x+dcos(curDir)*curRatio*hookLifetime*hookSpd, _p.y-dsin(curDir)*curRatio*hookLifetime*hookSpd, 3, false);

@@ -1,4 +1,5 @@
 /// @description Insert description here
 // You can write your code in this editor
 
-GameplayManager.roomStartEvent();
+TransitionManager.roomStartEvent();
+GameplaySupermanager.roomStartEvent();

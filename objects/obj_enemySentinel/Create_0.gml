@@ -3,10 +3,10 @@
 
 event_inherited();
 
-initialize(16, undefined); // OBSERVATION_ENEMY002.
+initialize(ENEMY_TYPE.sentinel); // OBSERVATION_ENEMY002.
 
-physics = PhysicsMonomanager.construct(self, DEFAULT_FRICTION);
-physics.knockbackMultiplier = 0.5;
+PhysicsMonomanager.assignInterface(self, DEFAULT_FRICTION);
+ifPhysics.knockbackMultiplier = 0.5;
 
 stun.canBeStunnedStack++; // OBSERVATION_ENEMY003: Replace this line with stun resistance.
 
@@ -64,19 +64,19 @@ aiManager = {
 			canMoveStack++;
 			chargeAnimation.start();
 			audio_play_sound(snd_sentinelTelegraph, 1.0, false, 1.0, 0, 0.8+random(0.4));
-			var curRetreatDir = point_direction(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y)+180;
-			PhysicsMonomanager.addSpeedToDirection(_p.physics, chargeRetreatForce, curRetreatDir);
+			var curRetreatDir = point_direction(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y)+180;
+			PhysicsMonomanager.addSpeedToDirection(_p.ifPhysics, chargeRetreatForce, curRetreatDir);
 		}else if (_p.detection.isDetecting) {
 			if (canMoveStack == 0) PhysicsMonomanager.targetMaxSpeedToDirection(
-				_p.physics,
+				_p.ifPhysics,
 				0.5,
 				0.8,
-				point_direction(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y)
+				point_direction(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y)
 			);
 			if (lungeCooldownCur == 0) {
 				canMoveStack--;
 				lungeCooldownCur = lungeCooldownBase+irandom(lungeCooldownVar);
-				_p.lunge.start(point_direction(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y), point_distance(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y));
+				_p.lunge.start(point_direction(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y), point_distance(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y));
 			}
 		}
 	},
@@ -119,14 +119,14 @@ lunge = {
 		isBeingDone = true;
 		_p.aiManager.canMoveStack++;
 		_p.zSpd = zForce;
-		_p.physics.appliesFrictionStack++;
-		_p.physics.knockbackMultiplier = 1.0;
+		_p.ifPhysics.appliesFrictionStack++;
+		_p.ifPhysics.knockbackMultiplier = 1.0;
 		
 		var curDirForce = dirForceBase;
 		var jumpFrames = ceil(zForce*2/grv);
 		if (distanceFromTargetI < jumpFrames*dirForceBase) curDirForce = distanceFromTargetI/jumpFrames;
-		_p.physics.hSpd = dcos(dirI)*curDirForce;
-		_p.physics.vSpd = -dsin(dirI)*curDirForce;
+		PhysicsMonomanager.setHSpeed(_p.ifPhysics,  dcos(dirI)*curDirForce);
+		PhysicsMonomanager.setVSpeed(_p.ifPhysics,  -dsin(dirI)*curDirForce);
 		
 		isAttackLunge = isAttackLungeI;
 	},
@@ -149,10 +149,10 @@ lunge = {
 		audio_play_sound(snd_sentinelLand, 0, false, 1.0, 0, 1);
 		isBeingDone = false;
 		_p.aiManager.canMoveStack--;
-		_p.physics.appliesFrictionStack--;
-		_p.physics.hSpd = 0;
-		_p.physics.vSpd = 0;
-		_p.physics.knockbackMultiplier = 0.5;
+		_p.ifPhysics.appliesFrictionStack--;
+		PhysicsMonomanager.setHSpeed(_p.ifPhysics,  0);
+		PhysicsMonomanager.setVSpeed(_p.ifPhysics,  0);
+		_p.ifPhysics.knockbackMultiplier = 0.5;
 	},
 	draw: function() {
 		if (isBeingDone && frames%4 <= 1) {

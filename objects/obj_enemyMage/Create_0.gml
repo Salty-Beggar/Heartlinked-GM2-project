@@ -4,7 +4,7 @@
 // Inherit the parent event
 event_inherited();
 
-initialize(6, undefined); // OBSERVATION_ENEMY002: Associate with enemy type.
+initialize(ENEMY_TYPE.mage); // OBSERVATION_ENEMY002: Associate with enemy type.
 
 notifyStunStart = function() {
 	aiManager.canMoveStack++;
@@ -53,7 +53,7 @@ aiManager = {
 				if (cooldownFramesCur == 0) {
 					cooldownFramesCur = cooldownFramesBase+irandom(cooldownFramesVar);
 					_p.shooting.start(
-						point_direction(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y)
+						point_direction(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y)
 					);
 				}
 			}
@@ -66,24 +66,24 @@ aiManager = {
 	},
 	step: function() {
 		if (canMoveStack == 0 && _p.detection.isDetecting) {
-			var curDistance = point_distance(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y);
+			var curDistance = point_distance(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y);
 			if (curDistance > stopDistance) {
 				PhysicsMonomanager.targetMaxSpeedToDirection(
-					_p.physics,
+					_p.ifPhysics,
 					maxSpd, accSpd,
-					point_direction(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y)
+					point_direction(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y)
 				);
 			}else if (curDistance < retreatDistance) {
 				PhysicsMonomanager.targetMaxSpeedToDirection(
-					_p.physics,
+					_p.ifPhysics,
 					maxSpd, retreatAccSpd,
-					point_direction(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y)+180
+					point_direction(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y)+180
 				);
 			}else {
 				if (irandom(200) == 1) {
-					var curDir = point_direction(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y) + choose(90, -90);
-					PhysicsMonomanager.setHSpeed(_p.physics, dcos(curDir)*5);
-					PhysicsMonomanager.setVSpeed(_p.physics, -dsin(curDir)*5);
+					var curDir = point_direction(_p.x, _p.y, TARGET_MEMBER_INST.x, TARGET_MEMBER_INST.y) + choose(90, -90);
+					PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(curDir)*5);
+					PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(curDir)*5);
 				}
 			}
 		}
