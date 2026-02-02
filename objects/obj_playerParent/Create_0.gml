@@ -5,6 +5,21 @@ isControlled = true;
 canLeaveStack = 0;
 
 lastDirection = 0;
+lastDirection2 = 0;
+
+function drawAim() {
+	if (InputSubmanager.inputMode == INPUT_DEVICE.keyboard) return;
+	draw_set_alpha(0.5);
+	draw_sprite_ext(
+		spr_playerAim, 0,
+		x, y,
+		1.0, 1.0,
+		lastDirection2,
+		c_white,
+		0.5
+	);
+	draw_set_alpha(1.0);
+}
 
 physics = PhysicsMonomanager.construct(self, DEFAULT_FRICTION);
 

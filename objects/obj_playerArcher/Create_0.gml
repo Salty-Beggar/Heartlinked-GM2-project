@@ -157,7 +157,7 @@ shooting = {
 		if (isDelaying) {
 			delayFramesCur--;
 			var dashForce = 9.4;
-			if (mouse_check_button_pressed(mb_left)) {
+			if (IsInputPressed(INPUT_TYPE.primary)) {
 				PartySubmanager.playerIFrames = 20;
 				PhysicsMonomanager.setHSpeed(_p.physics, dcos(_p.lastDirection)*dashForce);
 				PhysicsMonomanager.setVSpeed(_p.physics, -dsin(_p.lastDirection)*dashForce);
@@ -191,7 +191,7 @@ shooting = {
 					audio_play_sound(snd_defaultCharge, 0, false, 1.0, 0, 1.0+(array_length(shotTypes)-i-2)*0.2);
 				}
 			}
-			if (!mouse_check_button(mb_left)) { // OBSERVATION_INPUT001.
+			if (!IsInputContinuous(INPUT_TYPE.primary)) { // OBSERVATION_INPUT001.
 				var wasShotSuccesful = doShotAction();
 				stopCharge();
 				if (wasShotSuccesful) {
@@ -202,7 +202,7 @@ shooting = {
 		}
 		
 		if (clickFramesCur > 0) clickFramesCur--;
-		if (!keyboard_check(vk_shift) && mouse_check_button(mb_left)) {
+		if (!IsInputContinuous(INPUT_TYPE.utility) && IsInputContinuous(INPUT_TYPE.primary)) {
 			clickFramesCur = clickFrames;
 		}
 		
@@ -390,11 +390,11 @@ hook = {
 					stop(true);
 				}
 			}
-			if (isBeingDone && keyboard_check_pressed(vk_shift)) {
+			if (isBeingDone && IsInputPressed(INPUT_TYPE.utility)) {
 				if (isSpinning) stopSpin();
 				stop();
 			}
-			else if (false && isBeingDone && _p.memberType.stamina >= 30 && mouse_check_button_pressed(mb_left)) {
+			else if (false && isBeingDone && _p.memberType.stamina >= 30 && IsInputPressed(INPUT_TYPE.primary)) {
 				if (isSpinning) stopSpin();
 				
 				_p.memberType.stamina -= 25;
@@ -429,7 +429,7 @@ hook = {
 			}
 		}
 		
-		if (canBeDoneStack == 0 && !isInCooldown && _p.isControlled && !isCharging && keyboard_check_pressed(vk_shift)) {
+		if (canBeDoneStack == 0 && !isInCooldown && _p.isControlled && !isCharging && IsInputPressed(INPUT_TYPE.utility)) {
 			//start(global.getMouseX(), global.getMouseY());
 			startCharge();
 		}
@@ -440,11 +440,11 @@ hook = {
 			curRatio = min(curRatio, ropeFramesCur/ropeHookCost);
 			var linearRatio = curRatio;
 			//curRatio = dsin(curRatio*90);
-			if (!keyboard_check(vk_shift)) {
+			if (!IsInputContinuous(INPUT_TYPE.utility)) {
 				startHook(InputSubmanager.joystick2.returnDirection(_p), hookSpd, 0, c_white, 0, curRatio*hookLifetime);
 				stopCharge();
 				ropeFramesCur -= linearRatio*ropeHookCost;
-			}else if (_p.memberType.stamina >= 25 && mouse_check_button_pressed(mb_left)) {
+			}else if (_p.memberType.stamina >= 25 && IsInputPressed(INPUT_TYPE.primary)) {
 				_p.memberType.stamina -= 25;
 				var wireX = _p.x+dcos(InputSubmanager.joystick2.returnDirection(_p))*hookSpd*hookLifetime*curRatio;
 				var wireY = _p.y-dsin(InputSubmanager.joystick2.returnDirection(_p))*hookSpd*hookLifetime*curRatio;

@@ -10,6 +10,16 @@ global.getMouseY = function() {
 
 #region Gameplay manager
 
+enum hordeDifficulty {
+	easy, medium, hard
+}
+enum INPUT_TYPE {
+	primary, secondary, utility, memberSwitch
+}
+#macro IsInputContinuous InputSubmanager.isInputContinuous
+#macro IsInputReleased InputSubmanager.isInputReleased
+#macro IsInputPressed InputSubmanager.isInputPressed
+
 #macro GameplayManager global.gameplayManager
 	#macro CameraSubmanager global.gameplayManager.cameraSubmanager
 		#macro BASE_RESOLUTION_WIDTH 640
@@ -65,84 +75,207 @@ global.gameplayManager = {
 		haveHordesStarted: false,
 		haveHordesEnded: false,
 		curHorde: 0,
-		hordeRemainingEnemies: undefined,
 		hordeLayers: undefined,
 		hordeGroups: [],
 		
+		tutorialHordes: [],
+		tutorialHasStarted: false,
+		tutorialHordeIndex: 0,
+		hordeBruhDelay: 0,
+		
+		mainHordes: [[], [], []], // Easy, medium and hard hordes
+		curHordeCredit: 0,
+		hordeCreditCost: [10, 30, 90],
+		creditPerHorde: 20, // The credit gained per horde.
+		creditGainAddPerHorde: 1.0,
+		selectedHorde: undefined,
+		
 		hordeCooldown: 100,
 		hordeCooldownCur: 100,
+		hordeIsInCooldown: false,
 		
-		roomStartEvent: function() {
-			hordeGroups[0] = [
-				layer_get_id("Horde01"),
-				layer_get_id("Horde02"),
-				layer_get_id("Horde5"),
-				layer_get_id("Horde1"),
-				layer_get_id("Horde2"),
-				layer_get_id("Horde3"),
-				layer_get_id("Horde4"),
-				layer_get_id("Horde6"),
-				layer_get_id("Horde7"),
-				layer_get_id("Horde8"),
-				layer_get_id("Horde9"),
-			];
-			hordeGroups[1] = [
-				layer_get_id("WaveB_1"),
-				layer_get_id("WaveB_2"),
-				layer_get_id("WaveB_3"),
-				layer_get_id("WaveB_4"),
-				layer_get_id("WaveB_5"),
-				layer_get_id("WaveB_6"),
-				layer_get_id("WaveB_7"),
-				layer_get_id("WaveB_8"),
-				layer_get_id("WaveB_9"),
-				layer_get_id("WaveB_10"),
-			];
-			hordeGroups[2] = [
+		hordeRestCooldown: 8*60,
+		hordeRestCooldownCur: 0,
+		hordeRestHordeCooldown: 6,
+		hordeRestHordeCooldownCur: 0,
+		hordeIsInRest: false,
+		
+		isTelegraphingHorde: false,
+		
+		cock: 5,
+		initializeHordes: function() {
+			tutorialHordes = [
 				layer_get_id("WaveC_1"),
 				layer_get_id("WaveC_2"),
 				layer_get_id("WaveC_3"),
 				layer_get_id("WaveC_4"),
-				layer_get_id("WaveC_5"),
-				layer_get_id("WaveC_6"),
 				layer_get_id("WaveC_7"),
 				layer_get_id("WaveC_8"),
+				layer_get_id("WaveC_12"),
+				layer_get_id("WaveC_13")
+			];
+			mainHordes = [
+				[ // Easy
+				layer_get_id("WaveC_19"),
+				layer_get_id("WaveC_5"),
+				layer_get_id("WaveC_6"),
 				layer_get_id("WaveC_9"),
+				layer_get_id("WaveC_20"),
+				layer_get_id("WaveC_22"),
+				layer_get_id("WaveC_23")
+				],
+				[ // Medium
+				layer_get_id("WaveC_27"),
 				layer_get_id("WaveC_10"),
 				layer_get_id("WaveC_11"),
-				layer_get_id("WaveC_12"),
-				layer_get_id("WaveC_13"),
 				layer_get_id("WaveC_14"),
 				layer_get_id("WaveC_15"),
 				layer_get_id("WaveC_16"),
+				layer_get_id("WaveC_18"),
+				layer_get_id("WaveC_21"),
+				layer_get_id("WaveC_25"),
+				layer_get_id("WaveC_26")
+				],
+				[ // Hard
+				layer_get_id("WaveC_24"),
+				layer_get_id("WaveC_28"),
 				layer_get_id("WaveC_17")
+				]
 			];
 			
-			for (var i = 0; i < array_length(hordeGroups); i++) {
+			var layerEnemyMap = ds_map_create();
+			for (var i = 0; i < 3; i++) {
+				var curHordeArr = mainHordes[i];
+				for (var j = 0; j < array_length(curHordeArr); j++) {
+					ds_map_add(layerEnemyMap, curHordeArr[j], []);
+				}
+			}
+			for (var i = 0; i < array_length(tutorialHordes); i++) {
+				ds_map_add(layerEnemyMap, tutorialHordes[i], []);
+			}
+			for (var i = 0; i < instance_number(obj_enemyParent); i++) {
+				var curEnemy = instance_find(obj_enemyParent, i);	
+				array_push(layerEnemyMap[?curEnemy.layer], curEnemy);
+			}
+			
+			for (var i = 0; i < 3; i++) {
+				var curHordeArr = mainHordes[i];
+				var curHordeStruct = {
+					remainingAmount: array_length(curHordeArr),
+					hordes: [], // Matrix of horde objects per horde.
+					hordeHasStarted: array_create(array_length(curHordeArr), false) // Boolean
+				};
+				for (var j = 0; j < array_length(curHordeArr); j++) {
+					var curHorde2 = curHordeArr[j];
+					var curHordeObjects = layerEnemyMap[?curHorde2];
+					var penis = [];
+					for (var k = 0; k < array_length(curHordeObjects); k++) {
+						var curHordeObject = curHordeObjects[k];
+						array_push(penis, [
+							curHordeObject.object_index,
+							curHordeObject.x,
+							curHordeObject.y
+						]);
+					}
+					layer_destroy(curHorde2);
+					array_push(curHordeStruct.hordes, penis);
+				}
+				mainHordes[i] = curHordeStruct;
+			}
+			// Tutorial horde conversion
+			var curHordeStruct = {
+				hordes: [], // Matrix of horde objects per horde.
+			};
+			for (var j = 0; j < array_length(tutorialHordes); j++) {
+				var curHorde2 = tutorialHordes[j];
+				var curHordeObjects = layerEnemyMap[?curHorde2];
+				var penis = [];
+				for (var k = 0; k < array_length(curHordeObjects); k++) {
+					var curHordeObject = curHordeObjects[k];
+					array_push(penis, [
+						curHordeObject.object_index,
+						curHordeObject.x,
+						curHordeObject.y
+					]);
+				}
+				layer_destroy(curHorde2);
+				array_push(curHordeStruct.hordes, penis);
+			}
+			tutorialHordes = curHordeStruct;
+		},
+		
+		roomStartEvent: function() {
+			
+			initializeHordes();
+			/*for (var i = 0; i < array_length(hordeGroups); i++) {
 				for (var j = 0; j < array_length(hordeGroups[i]); j++) {
 					var curLayer = hordeGroups[i][j];
 					layer_set_visible(curLayer, true);
-					instance_deactivate_layer(curLayer);
+					layer_destroy(curLayer);
 				}
-			}
-			
-			hordeLayers = hordeGroups[2];
+			}*/
 		},
 		stepEvent: function() {
-			if (!haveHordesEnded && haveHordesStarted) {
-				if (array_length(layer_get_all_elements(hordeLayers[curHorde])) == 0) {
-					if (curHorde == array_length(hordeLayers)-1) haveHordesEnded = true;
-					else {
-						hordeCooldownCur--;
-						if (hordeCooldownCur == 0) {
+			if (haveHordesStarted) {
+				if (array_length(layer_get_all_elements("Enemies")) == 0) {
+					if (!hordeIsInCooldown && !hordeIsInRest) {
+						selectHorde();
+						hordeRestHordeCooldownCur++;
+						if (hordeRestHordeCooldownCur >= hordeRestHordeCooldown) {
+							hordeIsInRest = true;
+							hordeRestHordeCooldownCur = 0;
+							hordeRestCooldownCur = hordeRestCooldown;
+							obj_hordeRestStuff.spawnPackets();
+						}else {
+							isTelegraphingHorde = true;
+							hordeIsInCooldown = true;
 							hordeCooldownCur = hordeCooldown;
-							advanceHorde();
+						}
+					}
+					if (hordeIsInCooldown) {
+						hordeCooldownCur--;
+						if (hordeCooldownCur <= 0) {
+							hordeIsInCooldown = false;
+							spawnHorde();
+						}
+					}else if (hordeIsInRest) {
+						hordeRestCooldownCur--;
+						if (hordeRestCooldownCur <= 100) {
+							isTelegraphingHorde = true;
+						}
+						if (hordeRestCooldownCur <= 0) {
+							hordeIsInRest = false;
+							spawnHorde();
 						}
 					}
 				}
 			}
 			
-			if (!haveHordesStarted && collision_rectangle(
+			if (tutorialHasStarted) {
+				if (array_length(layer_get_all_elements("Enemies")) == 0) {
+					if (!hordeIsInCooldown) {
+						if (tutorialHordeIndex == array_length(tutorialHordes.hordes)) {
+							tutorialHasStarted = false;
+							instance_create_layer(obj_hordeRestStuff.x, obj_hordeRestStuff.y, "Instances", obj_hordeActivation);
+							hordeBruhDelay = 300;
+						}
+						selectHorde();
+						isTelegraphingHorde = true;
+						hordeIsInCooldown = true;
+						hordeCooldownCur = hordeCooldown;
+					}
+					if (hordeIsInCooldown) {
+						hordeCooldownCur--;
+						if (hordeCooldownCur <= 0) {
+							hordeIsInCooldown = false;
+							spawnHorde();
+						}
+					}
+				}
+			}
+			
+			if (hordeBruhDelay > 0) hordeBruhDelay--;
+			if (hordeBruhDelay <= 0 && !haveHordesStarted && collision_rectangle(
 				CURRENT_MEMBER_INST.bbox_left,
 				CURRENT_MEMBER_INST.bbox_top,
 				CURRENT_MEMBER_INST.bbox_right,
@@ -152,16 +285,104 @@ global.gameplayManager = {
 				false
 			)) {
 				startHorde();
+				instance_destroy(obj_hordeActivation);
+				if (instance_exists(obj_hordeActivationTutorial)) instance_destroy(obj_hordeActivationTutorial);
+			}
+			if (!haveHordesStarted && collision_rectangle(
+				CURRENT_MEMBER_INST.bbox_left,
+				CURRENT_MEMBER_INST.bbox_top,
+				CURRENT_MEMBER_INST.bbox_right,
+				CURRENT_MEMBER_INST.bbox_bottom,
+				obj_hordeActivationTutorial,
+				false,
+				false
+			)) {
+				startTutorialHorde();
+				instance_destroy(obj_hordeActivation);
+				instance_destroy(obj_hordeActivationTutorial);
 			}
 		},
+		selectHorde: function() {
+			if (tutorialHasStarted) {
+				selectedHorde = tutorialHordes.hordes[tutorialHordeIndex];
+				tutorialHordeIndex++;
+				return;
+			}
+			curHordeCredit += creditPerHorde;
+			creditPerHorde += creditGainAddPerHorde;
+			var creditRandom = irandom(curHordeCredit);
+			for (var i = 0; i < 3; i++) {
+				if (mainHordes[i].remainingAmount > 0 && (i == 2 || creditRandom <= hordeCreditCost[i+1])) {
+					var chosenHordeIndex = undefined;
+					do {
+						chosenHordeIndex = irandom(array_length(mainHordes[i].hordes)-1);
+					}until (!mainHordes[i].hordeHasStarted[chosenHordeIndex]);
+							
+					curHordeCredit -= hordeCreditCost[i];
+							
+					// Instantiating the objects
+					mainHordes[i].hordeHasStarted[chosenHordeIndex] = true;
+					mainHordes[i].remainingAmount--;
+					if (mainHordes[i].remainingAmount == 0) {
+						for (var j = 0; j < array_length(mainHordes[i].hordeHasStarted[j]); j++) {
+							mainHordes[i].hordeHasStarted[j] = false;
+						}
+					}
+					var chosenHorde = mainHordes[i].hordes[chosenHordeIndex];
+					selectedHorde = chosenHorde;
+					break;
+				}
+			}
+		},
+		spawnHorde: function() {
+			instance_destroy(obj_healPacket);
+			var chosenHorde = selectedHorde;
+			for (var j = 0; j < array_length(chosenHorde); j++) {
+				var curHordeObject = chosenHorde[j];
+				instance_create_layer(curHordeObject[1], curHordeObject[2], "Enemies", curHordeObject[0]);
+			}
+			isTelegraphingHorde = false;
+		},
 		startHorde: function() {
-			instance_destroy(obj_hordeActivation);
 			haveHordesStarted = true;
-			instance_activate_layer(hordeLayers[curHorde]);
+			spawnHorde();
 		},
 		advanceHorde: function() {
-			curHorde++
-			instance_activate_layer(hordeLayers[curHorde]);
+			curHorde++;
+		},
+		
+		#region Tutorial hordes
+		startTutorialHorde: function() {
+			tutorialHasStarted = true;
+		},
+		#endregion
+		
+		drawEndEvent: function() {
+			if (isTelegraphingHorde) {
+				draw_set_alpha(0.5+random(0.5));
+				
+				for (var j = 0; j < array_length(selectedHorde); j++) {
+					var curHordeObject = selectedHorde[j];
+					var curSpr = undefined;
+					switch(curHordeObject[0]) {
+						case obj_enemyBear:
+							curSpr = spr_bearWarn;
+							break;
+						case obj_enemyMage:
+							curSpr = spr_mageEnemyWarn;
+							break;
+						case obj_enemySentinel:
+							curSpr = spr_enemySentinelWarn;
+							break;
+						case obj_ghostEnemy:
+							curSpr = spr_ghosWarn;
+							break;
+					}
+					draw_sprite(curSpr, 0, curHordeObject[1], curHordeObject[2]);
+				}
+				
+				draw_set_alpha(1.0);
+			}
 		}
 	},
 	
@@ -193,8 +414,13 @@ global.gameplayManager = {
 			
 			var screenRatio = BASE_RESOLUTION_HEIGHT/BASE_RESOLUTION_WIDTH;
 			var mouseRatio = 0.4;
-			targCameraX = (global.getMouseX()-BASE_RESOLUTION_WIDTH/2)*screenRatio*mouseRatio + targCameraX*(1-mouseRatio*screenRatio);
-			targCameraY = (global.getMouseY()-BASE_RESOLUTION_HEIGHT/2)*mouseRatio + targCameraY*(1-mouseRatio);
+			if (InputSubmanager.inputMode == INPUT_DEVICE.controller) {
+				targCameraX = (PartySubmanager.curMemberInst.x-BASE_RESOLUTION_WIDTH/2+gamepad_axis_value(InputSubmanager.inputGamepad, gp_axisrh)*BASE_RESOLUTION_WIDTH*0.35)*screenRatio*mouseRatio + targCameraX*(1-mouseRatio*screenRatio);
+				targCameraY = (PartySubmanager.curMemberInst.y-BASE_RESOLUTION_HEIGHT/2+gamepad_axis_value(InputSubmanager.inputGamepad, gp_axisrv)*BASE_RESOLUTION_HEIGHT*0.35)*mouseRatio + targCameraY*(1-mouseRatio);
+			}else {
+				targCameraX = (global.getMouseX()-BASE_RESOLUTION_WIDTH/2)*screenRatio*mouseRatio + targCameraX*(1-mouseRatio*screenRatio);
+				targCameraY = (global.getMouseY()-BASE_RESOLUTION_HEIGHT/2)*mouseRatio + targCameraY*(1-mouseRatio);
+			}
 			var newCameraX = camera_get_view_x(gameplayCamera) - 0.08*(camera_get_view_x(gameplayCamera) - targCameraX);
 			var newCameraY = camera_get_view_y(gameplayCamera) - 0.08*(camera_get_view_y(gameplayCamera) - targCameraY);
 			
@@ -227,6 +453,7 @@ global.gameplayManager = {
 					obj: objI,
 					hlth: hlthI,
 					hlthMax: hlthI,
+					isDown: false,
 					stamina: 100,
 					staminaMax: 100
 				}
@@ -246,7 +473,17 @@ global.gameplayManager = {
 			for (var i = 0; i < curPartySize; i++) {
 				curParty[i].stamina += 0.035;
 				if (curParty[i].stamina > curParty[i].staminaMax) curParty[i].stamina = curParty[i].staminaMax;
-				if (curMemberIndex != i && keyboard_check_pressed(ord(string(i+1)))) {
+				if (InputSubmanager.inputMode == INPUT_DEVICE.keyboard && curMemberIndex != i && keyboard_check_pressed(ord(string(i+1)))) {
+					if (!curParty[i].isDown) {
+						setCurrentMember(i);
+						swapInstantiateCurrentMember();
+					}
+				}
+			}
+			if (InputSubmanager.inputMode == INPUT_DEVICE.controller && gamepad_is_connected(InputSubmanager.inputGamepad) && gamepad_button_check_pressed(InputSubmanager.inputGamepad, gp_face4)) {
+				var i = 0;
+				if (curMemberIndex == 0) i = 1;
+				if (!curParty[i].isDown) {
 					setCurrentMember(i);
 					swapInstantiateCurrentMember();
 				}
@@ -293,9 +530,20 @@ global.gameplayManager = {
 			if (playerIFrames > 0) return false;
 			audio_play_sound(snd_playerHit, 0, false, 1.0, 0, 1.0);
 			curMember.hlth -= dmgI;
+			if (curMember.hlth <= 0) {
+				curMember.isDown = true;
+				if (MEMBER_TYPE.chaincutter.isDown && MEMBER_TYPE.archer.isDown) {
+				}else {
+					if (curMemberIndex == 0) {
+						setCurrentMember(1);
+					}else {
+						setCurrentMember(0);
+					}
+					swapInstantiateCurrentMember();
+				}
+			}
 			playerIFrames = 60;
 			DEBUG_hitIFrames = 60;
-			// OBSERVATION_PARTY001: Make members be able to fall down.
 			return true;
 		},
 		
@@ -584,11 +832,71 @@ global.gameplayManager = {
 	},
 	
 	inputSubmanager: {
-		inputMode: INPUT_DEVICE.keyboard,
+		inputMode: INPUT_DEVICE.controller,
+		inputGamepad: 0,
+		inputTypes: [0, 0, 0, 0],
+		initializeInputTypes: function() {
+			var createInputType = function(keyboardI, mouseI, gamepadI) {
+				return {
+					keyboard: keyboardI,
+					mouse: mouseI,
+					gamepad: gamepadI
+				};
+			}
+			inputTypes[INPUT_TYPE.primary] = createInputType(undefined, mb_left, gp_shoulderrb);
+			inputTypes[INPUT_TYPE.secondary] = createInputType(undefined, mb_right, gp_shoulderlb);
+			inputTypes[INPUT_TYPE.utility] = createInputType(vk_shift, undefined, gp_face1);
+			inputTypes[INPUT_TYPE.memberSwitch] = createInputType(vk_shift, undefined, gp_face4);
+		},
+		isInputContinuous: function(inputTypeI) {
+			var curType = inputTypes[inputTypeI];
+			if (inputMode == INPUT_DEVICE.keyboard) {
+				if (curType.mouse == undefined)
+					return keyboard_check(curType.keyboard);
+				else
+					return mouse_check_button(curType.mouse);
+			}else
+				return gamepad_button_check(inputGamepad, curType.gamepad);
+		},
+		isInputReleased: function(inputTypeI) {
+			var curType = inputTypes[inputTypeI];
+			if (inputMode == INPUT_DEVICE.keyboard) {
+				if (curType.mouse == undefined)
+					return keyboard_check_released(curType.keyboard);
+				else
+					return mouse_check_button_released(curType.mouse);
+			}else
+				return gamepad_button_check_released(inputGamepad, curType.gamepad);
+		},
+		isInputPressed: function(inputTypeI) {
+			var curType = inputTypes[inputTypeI];
+			if (inputMode == INPUT_DEVICE.keyboard) {
+				if (curType.mouse == undefined)
+					return keyboard_check_pressed(curType.keyboard);
+				else
+					return mouse_check_button_pressed(curType.mouse);
+			}else
+				return gamepad_button_check_pressed(inputGamepad, curType.gamepad);
+		},
 		
 		createEvent: function() {
+			initializeInputTypes();
 			joystick.create();
 			joystick2.create();
+		},
+		endStepEvent: function() {
+			for (var i = 0; i < 16; i++) {
+				if (gamepad_is_connected(i)) {
+					inputGamepad = i;
+					gamepad_set_axis_deadzone(i, 0.2);
+				}
+			}
+			
+			if (keyboard_check_pressed(vk_anykey)) {
+				inputMode = INPUT_DEVICE.keyboard;
+			}else if (gamepad_button_check_pressed(inputGamepad, gp_select)) {
+				inputMode = INPUT_DEVICE.controller;
+			}
 		},
 		
 		joystick: {
@@ -600,7 +908,12 @@ global.gameplayManager = {
 			},
 			
 			isBeingPressed: function() {
-				return (keyboard_check(ord("D")) - keyboard_check(ord("A")) != 0) || (keyboard_check(ord("S")) - keyboard_check(ord("W")) != 0);
+				switch (_manager.inputMode) {
+					case INPUT_DEVICE.keyboard:
+						return (keyboard_check(ord("D")) - keyboard_check(ord("A")) != 0) || (keyboard_check(ord("S")) - keyboard_check(ord("W")) != 0);
+					case INPUT_DEVICE.controller:
+						return gamepad_axis_value(InputSubmanager.inputGamepad, gp_axislh) != 0 || gamepad_axis_value(InputSubmanager.inputGamepad, gp_axislv) != 0
+				}
 			},
 			returnDirection: function() {
 				switch (_manager.inputMode) {
@@ -609,6 +922,12 @@ global.gameplayManager = {
 						var vMove = keyboard_check(ord("S")) - keyboard_check(ord("W"));
 						if (hMove == 0 && vMove == 0) show_error("Error in GameplayManager.InputSubmanager: Trying to retrieve angle from joystick despite not being pressed.", true);
 						return KEYBOARD_DIRECTION_MATRIX[vMove+1][hMove+1];
+					case INPUT_DEVICE.controller:
+						return point_direction(
+							0, 0, 
+							gamepad_axis_value(InputSubmanager.inputGamepad, gp_axislh),
+							gamepad_axis_value(InputSubmanager.inputGamepad, gp_axislv)
+						);
 				}
 			}
 		},
@@ -631,6 +950,12 @@ global.gameplayManager = {
 							playerInstI.y,
 							global.getMouseX(),
 							global.getMouseY()
+						);
+					case INPUT_DEVICE.controller:
+						return point_direction(
+							0, 0, 
+							gamepad_axis_value(InputSubmanager.inputGamepad, gp_axisrh),
+							gamepad_axis_value(InputSubmanager.inputGamepad, gp_axisrv)
 						);
 				}
 			}

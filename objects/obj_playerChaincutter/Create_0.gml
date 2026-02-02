@@ -113,7 +113,7 @@ slashCombo = {
 		
 		if (clickFramesCur > 0) clickFramesCur--;
 		
-		if (mouse_check_button_pressed(mb_left)) {
+		if (IsInputPressed(INPUT_TYPE.primary)) {
 			clickFramesCur = clickFrames;
 		}
 		
@@ -285,7 +285,7 @@ chainsawSlash = {
 			dissipationWindowFramesCur++;
 			if (dissipationWindowFramesCur == dissipationWindowFrames) isDissipationWindow = false;
 			else {
-				if (mouse_check_button_pressed(mb_right)) {
+				if (IsInputPressed(INPUT_TYPE.secondary)) {
 					isDissipationWindow = false;
 					_p.flameThrow.startCharge();
 				}
@@ -295,7 +295,7 @@ chainsawSlash = {
 		if (!_p.flameThrow.isCharging && isCharging) {
 			chargeFramesCur++;
 			if (chargeFramesCur == attackChargeFrames) audio_play_sound(snd_defaultCharge, 0, false, 1.0, 0, 1.0);
-			if (mouse_check_button(mb_right)) {
+			if (IsInputContinuous(INPUT_TYPE.secondary)) {
 				//if (chargeFrames >= attackChargeFrames) {
 					if (!cycle.isBeingDone) {
 						if (MEMBER_TYPE.chaincutter.stamina >= staminaCost && chargeFramesCur >= attackChargeFrames) {
@@ -312,7 +312,7 @@ chainsawSlash = {
 			}
 		}
 		
-		if (!isCharging && mouse_check_button(mb_right)) {
+		if (!isCharging && IsInputContinuous(INPUT_TYPE.secondary)) {
 			startCharge();
 		}
 	},
@@ -427,7 +427,7 @@ chainsawSlash_old = {
 		if (isCharging) {
 			chargeFramesCur++;
 			if (chargeFramesCur == attackChargeFrames) audio_play_sound(snd_defaultCharge, 0, false, 1.0, 0, 1.0);
-			if (!mouse_check_button(mb_right)) {
+			if (!IsInputContinuous(INPUT_TYPE.secondary)) {
 				if (MEMBER_TYPE.chaincutter.stamina >= 30 && chargeFramesCur >= attackChargeFrames) {
 					MEMBER_TYPE.chaincutter.stamina -= 30;
 					start();
@@ -436,7 +436,7 @@ chainsawSlash_old = {
 			}
 		}
 		
-		if (!isCharging && mouse_check_button(mb_right)) {
+		if (!isCharging && IsInputContinuous(INPUT_TYPE.secondary)) {
 			startCharge();
 		}
 	},
@@ -515,7 +515,7 @@ flameThrow = {
 	step: function() {
 		if (isCharging) {
 			chargeFramesCur++;
-			if (!mouse_check_button(mb_right)) {
+			if (!IsInputContinuous(INPUT_TYPE.secondary)) {
 				stopCharge();
 				if (_p.memberType.stamina >= 20) {
 					_p.memberType.stamina -= 20;
@@ -583,7 +583,7 @@ fireSlice = {
 			}
 		}
 		
-		if (_p.memberType.stamina >= 30 && mouse_check_button_pressed(mb_left) && _p.dash.clickFramesCur != 0) {
+		if (_p.memberType.stamina >= 30 && IsInputPressed(INPUT_TYPE.primary) && _p.dash.clickFramesCur != 0) {
 			if (_p.slashCombo.isComboCoolingDown) _p.slashCombo.stopCooldown();
 			_p.dash.clickFramesCur = 0;
 			audio_play_sound(snd_chaincutterSlice, 0, false, 1.0, 0, 1);
@@ -630,7 +630,7 @@ dash = { // OBSERVATION_PLAYER001: Refactor the dash.
 		}
 		
 		if (clickFramesCur > 0) clickFramesCur--;
-		if (keyboard_check_pressed(vk_shift)) clickFramesCur = clickFrames;
+		if (IsInputPressed(INPUT_TYPE.utility)) clickFramesCur = clickFrames;
 		if (_p.isControlled && cooldownFramesCur == 0 && canBeDoneStack == 0 && clickFramesCur == 1) {
 			start(_p.lastDirection);
 			audio_play_sound(snd_archerLoad, 0, false, 1.0, 0, 1);
