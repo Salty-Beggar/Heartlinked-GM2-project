@@ -6,5 +6,5 @@ stun.step();
 detection.step();
 aiManager.step();
 
-PhysicsMonomanager.applyFriction(physics);
-PhysicsMonomanager.applySpeed(physics);
+PhysicsMonomanager.applyFriction(ifPhysics);
+PhysicsMonomanager.applySpeed(ifPhysics);

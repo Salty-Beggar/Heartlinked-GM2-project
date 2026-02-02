@@ -1,14 +1,15 @@
 /// @description Insert description here
 // You can write your code in this editor
 
-physics = PhysicsMonomanager.construct(self, undefined);
-physics.appliesFrictionStack++;
+PhysicsMonomanager.assignInterface(self, undefined);
+ifPhysics.appliesFrictionStack++;
+PhysicsMonomanager.startFlying(self);
 
-physics.hSpd = spd*dcos(dir);
-physics.vSpd = spd*-dsin(dir);
+PhysicsMonomanager.setHSpeed(ifPhysics,  spd*dcos(dir));
+PhysicsMonomanager.setVSpeed(ifPhysics,  spd*-dsin(dir));
 
 image_angle = dir;
 
-PhysicsMonomanager.applySpeed(physics);
+PhysicsMonomanager.applySpeed(ifPhysics);
 
 obj_playerArcher.canLeaveStack++;

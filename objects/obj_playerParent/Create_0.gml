@@ -6,21 +6,21 @@ canLeaveStack = 0;
 
 lastDirection = 0;
 
-physics = PhysicsMonomanager.construct(self, DEFAULT_FRICTION);
+PhysicsMonomanager.assignInterface(self, DEFAULT_FRICTION);
 
 movement = {
 	_p: other,
 	canBeDoneStack: 0,
 	maxSpd: 2,
 	step: function() {
-		if (_p.isControlled && canBeDoneStack == 0 && InputSubmanager.joystick.isBeingPressed())
-			PhysicsMonomanager.targetMaxSpeedToDirection(_p.physics, maxSpd, 1, InputSubmanager.joystick.returnDirection());
+		if (_p.isControlled && canBeDoneStack == 0 && INPUT_VALUE_COMMAND.joystick1.isBeingPressed())
+			PhysicsMonomanager.targetMaxSpeedToDirection(_p.ifPhysics, maxSpd, 1, INPUT_VALUE_COMMAND.joystick1.returnDirection());
 	}
 }
 
 applyPhysics = function() {
-	PhysicsMonomanager.applyCollision(physics);
-	PhysicsMonomanager.stepInterface(physics);
+	PhysicsMonomanager.applyCollision(ifPhysics);
+	PhysicsMonomanager.stepInterface(ifPhysics);
 }
 
 memberType = undefined;
