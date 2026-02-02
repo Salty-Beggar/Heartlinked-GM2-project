@@ -4,8 +4,6 @@
 // Inherit the parent event
 event_inherited();
 
-initialize(8, undefined); // OBSERVATION_ENEMY002.
-
 notifyStunStart = function() {
 	aiManager.isMovingStack++;
 	if (aiManager.dash.isBeingDone) aiManager.dash.stop();
@@ -15,7 +13,8 @@ notifyStunEnd = function() {
 	aiManager.isMovingStack--;
 }
 
-physics.friction = 0.2;
+ifPhysics.friction = 0.2;
+PhysicsMonomanager.startFlying(self);
 
 aiManager = {
 	_p: other,
@@ -51,29 +50,28 @@ aiManager = {
 		scale: 0,
 		chargeAppearFrames: 36,
 		doDash: function(sharpTurnI = false) {
-			curDir = point_direction(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y);
+			curDir = point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y);
 			if (sharpTurnI) {
-				PhysicsMonomanager.setHSpeed(_p.physics, dcos(curDir)*spd);
-				PhysicsMonomanager.setVSpeed(_p.physics, -dsin(curDir)*spd);
+				PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(curDir)*spd);
+				PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(curDir)*spd);
 			}
 			_p.image_angle = curDir+90;
 			curDistance = 0;
 			curTargetDistance = (true)
-				? point_distance(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y)+40
+				? point_distance(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y)+40
 				: 300;
 		},
 		start: function() {
 			isBeingDone = true;
 			_p.sprite_index = spr_ghostDashing;
 			_p.mask_index = spr_ghostDashing;
-			_p.physics.appliesFrictionStack++;
+			_p.ifPhysics.appliesFrictionStack++;
 			_p.aiManager.isMovingStack++;
-			_p.stun.canBeStunnedStack++;
 			teleportsCur = 0;
 			var curTeleportDir = irandom(359);
 			teleportDir = curTeleportDir;
-			teleportX = CURRENT_MEMBER_INST.x+dcos(teleportDir)*teleportDistance;
-			teleportY = CURRENT_MEMBER_INST.y-dsin(teleportDir)*teleportDistance;
+			teleportX = TAGGED_MEMBER_INST.x+dcos(teleportDir)*teleportDistance;
+			teleportY = TAGGED_MEMBER_INST.y-dsin(teleportDir)*teleportDistance;
 			scale = 0.5;
 			doDash();
 		},
@@ -81,13 +79,12 @@ aiManager = {
 			isBeingDone = false;
 			_p.sprite_index = spr_ghost;
 			_p.mask_index = spr_ghost;
-			_p.physics.appliesFrictionStack--;
+			_p.ifPhysics.appliesFrictionStack--;
 			_p.aiManager.isMovingStack--;
-			_p.stun.canBeStunnedStack--;
 			_p.image_angle = 0;
 		},
 		step: function() {
-			if (_p.stun.isStunnedStack == 0) cooldownFramesCur--;
+			if (!_p.isStunned) cooldownFramesCur--;
 			if (cooldownFramesCur == 0) {
 				cooldownFramesCur = cooldownFramesBase+irandom(cooldownFramesVar);
 				start();
@@ -104,12 +101,12 @@ aiManager = {
 				var soundRatio = max(0, (curDistance-curTargetDistance+a)/(a));
 				if (teleportsCur != teleports) audio_sound_gain(teleportSound, soundRatio*0.45, 0);
 				with (_p) {
-					if (place_meeting(x, y, CURRENT_MEMBER_INST)) {
-						PartySubmanager.damageCurrentMember(10);
+					if (place_meeting(x, y, TAGGED_MEMBER_INST)) {
+						PartyManager.damageParty(TAGGED_MEMBER_INST, 10);
 					}
 				}
-				curDistance += point_distance(0, 0, _p.physics.hSpd, _p.physics.vSpd); // OBSERVATION_PHYSICS001: Create a function of sorts to keep track of delta distance.
-				PhysicsMonomanager.targetMaxSpeedToDirection(_p.physics, spd, accSpd, curDir);
+				curDistance += point_distance(0, 0, _p.ifPhysics.hSpd, _p.ifPhysics.vSpd); // OBSERVATION_PHYSICS001: Create a function of sorts to keep track of delta distance.
+				PhysicsMonomanager.targetMaxSpeedToDirection(_p.ifPhysics, spd, accSpd, curDir);
 				if (curDistance >= curTargetDistance) {
 					if (teleportsCur < teleports) {
 						_p.x = teleportX;
@@ -121,8 +118,8 @@ aiManager = {
 				}
 				
 				if (teleportsCur < teleports) {
-					var targTeleX = CURRENT_MEMBER_INST.x+dcos(teleportDir)*teleportDistance;
-					var targTeleY = CURRENT_MEMBER_INST.y-dsin(teleportDir)*teleportDistance;
+					var targTeleX = TAGGED_MEMBER_INST.x+dcos(teleportDir)*teleportDistance;
+					var targTeleY = TAGGED_MEMBER_INST.y-dsin(teleportDir)*teleportDistance;
 					teleportX = teleportX+(targTeleX-teleportX)*0.08;
 					teleportY = teleportY+(targTeleY-teleportY)*0.08;
 				}
@@ -151,7 +148,7 @@ aiManager = {
 					);
 					var curRatio = curDistance/curTargetDistance;
 					var curRatio = curRatio*curRatio;
-					var curDir = point_direction(teleportX, teleportY, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y);
+					var curDir = point_direction(teleportX, teleportY, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y);
 					draw_set_color(c_aqua);
 					draw_set_alpha(curRatio*0.5);
 					draw_line_width(
@@ -168,7 +165,7 @@ aiManager = {
 				draw_sprite(spr_ghostCharge, floor((chargeAppearFrames-cooldownFramesCur)/chargeAppearFrames*(sprite_get_number(spr_mageCharge))), _p.x, _p.y);
 				var curRatio = 1-cooldownFramesCur/chargeAppearFrames;
 				var curRatio = curRatio*curRatio;
-				var curDir = point_direction(_p.x, _p.y, CURRENT_MEMBER_INST.x, CURRENT_MEMBER_INST.y);
+				var curDir = point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y);
 				draw_set_color(c_lime);
 				draw_set_alpha(curRatio*0.5);
 				draw_line_width(
@@ -189,8 +186,8 @@ aiManager = {
 			if (moveCooldownFramesCur <= 0) {
 				var curDir = irandom(359);
 				var curForce = 4;
-				PhysicsMonomanager.setHSpeed(_p.physics, dcos(curDir)*curForce);
-				PhysicsMonomanager.setVSpeed(_p.physics, -dsin(curDir)*curForce);
+				PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(curDir)*curForce);
+				PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(curDir)*curForce);
 			
 				moveCooldownFramesCur = moveCooldownFramesBase+irandom(moveCooldownFramesVar);
 			}

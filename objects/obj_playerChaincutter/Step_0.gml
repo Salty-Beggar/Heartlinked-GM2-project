@@ -1,25 +1,35 @@
 /// @description Insert description here
 // You can write your code in this editor
 
-PhysicsMonomanager.applyFriction(physics);
+PhysicsMonomanager.applyFriction(ifPhysics);
 
 movement.step();
 fireSlice.step();
-dash.step();
+//dash.step();
+sprint.step();
 flameThrow.step();
 
-if (isMovingFastStack == 0) movement.maxSpd = 2;
-else movement.maxSpd = 1.3;
+if (movement.canBeDoneStack == 0) {
+	if (sprint.isBeingDone) {
+		movement.maxSpd = sprint.sprintSpd;
+		movement.acc = 0.5;
+		ifPhysics.friction = 0.2;
+	}else if (isMovingFastStack == 0) {
+		movement.maxSpd = 2;
+		movement.acc = 1;
+		ifPhysics.friction = DEFAULT_FRICTION;
+	}else movement.maxSpd = 1.3;
+}
 
-PhysicsMonomanager.applyCollision(physics);
-PhysicsMonomanager.applySpeed(physics);
+PhysicsMonomanager.applyCollision(ifPhysics);
+PhysicsMonomanager.applySpeed(ifPhysics);
 
 if (slash.isBeingDone) {
-	ActionObjectSubmanager.slash.step(slash);
+	ActionObjectManager.slash.step(slash);
 }
 
 slashCombo.step();
-chainsawSlash.step();
-
+sprintSlash.step();
+//chainsawSlash.step();
 
 heat.step();

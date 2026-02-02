@@ -14,8 +14,8 @@
     "path":"folders/Objects/Entities/Players/Archer.yy",
   },
   "parentObjectId":{
-    "name":"obj_playerParent",
-    "path":"objects/obj_playerParent/obj_playerParent.yy",
+    "name":"pObj_playerParent",
+    "path":"objects/pObj_playerParent/pObj_playerParent.yy",
   },
   "persistent":false,
   "physicsAngularDamping":0.1,

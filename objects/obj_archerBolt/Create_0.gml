@@ -1,17 +1,17 @@
 /// @description Insert description here
 // You can write your code in this editor
 
-physics = PhysicsMonomanager.construct(self, undefined);
-physics.appliesFrictionStack++;
+PhysicsMonomanager.assignInterface(self, undefined);
+ifPhysics.appliesFrictionStack++;
 
-physics.hSpd = spd*dcos(dir);
-physics.vSpd = spd*-dsin(dir);
-physics.hSpd += memberHSpd/2;
-physics.vSpd += memberVSpd/2;
+PhysicsMonomanager.setHSpeed(ifPhysics,  spd*dcos(dir));
+PhysicsMonomanager.setVSpeed(ifPhysics,  spd*-dsin(dir));
+PhysicsMonomanager.addHSpeed(ifPhysics, memberHSpd/2);
+PhysicsMonomanager.addVSpeed(ifPhysics, memberVSpd/2);
 
 image_angle = dir;
 
-PhysicsMonomanager.applySpeed(physics);
+PhysicsMonomanager.applySpeed(ifPhysics);
 
 hitEnemies = ds_map_create();
 piercesCur = 0;
@@ -24,8 +24,8 @@ trailCooldownFramesCur = 0;
 function deflect(newDirI) {
 	dir = newDirI;
 	
-	physics.hSpd = spd*dcos(dir);
-	physics.vSpd = spd*-dsin(dir);
+	PhysicsMonomanager.setHSpeed(ifPhysics,  spd*dcos(dir));
+	PhysicsMonomanager.setVSpeed(ifPhysics,  spd*-dsin(dir));
 	
 	ds_map_clear(hitEnemies);
 
