@@ -1,18 +1,18 @@
 /// @description Insert description here
 // You can write your code in this editor
 
-for (var i = 0; i < instance_number(obj_enemyParent); i++) {
-	var curEnemy = instance_find(obj_enemyParent, i);
+for (var i = 0; i < instance_number(pObj_enemyParent); i++) {
+	var curEnemy = instance_find(pObj_enemyParent, i);
 	if (instance_exists(curEnemy) && !ds_map_exists(hitEnemies, curEnemy.id) && place_meeting(x, y, curEnemy)) {
 		piercesCur++;
 		
 		var curEnemyX = curEnemy.x;
 		var curEnemyY = curEnemy.y;
-		var curEnemyPhysics = curEnemy.physics;
+		var curEnemyPhysics = curEnemy.ifPhysics;
 		var curEnemySprIndex = curEnemy.sprite_index;
 		
 		ds_map_add(hitEnemies, curEnemy.id, pointer_null);
-		PhysicsMonomanager.applyKnockback(curEnemy.physics, knockback, dir);
+		PhysicsMonomanager.applyKnockback(curEnemy.ifPhysics, knockback, dir);
 		EnemySubmanager.stunEnemyTemporary(curEnemy, 30+ratio*60, true);
 		curEnemy.thrownDebuff.start(20);
 		EnemySubmanager.damageEnemy(curEnemy, dmg);
@@ -20,7 +20,7 @@ for (var i = 0; i < instance_number(obj_enemyParent); i++) {
 		
 		if (!instance_exists(curEnemy)) {
 			instance_create_layer(curEnemyX, curEnemyY, "Instances", obj_archerBoltCorpse, {
-				physics: curEnemyPhysics,
+				ifPhysics: curEnemyPhysics,
 				sprite_index: curEnemySprIndex
 			})
 		}
@@ -33,13 +33,13 @@ for (var i = 0; i < instance_number(obj_enemyParent); i++) {
 	}
 }
 
-PhysicsMonomanager.applyCollision(physics);
+PhysicsMonomanager.applyCollision(ifPhysics);
 
-if (physics.isColliding) {
+if (ifPhysics.isColliding) {
 	instance_destroy();
 }
 
-PhysicsMonomanager.applySpeed(physics);
+PhysicsMonomanager.applySpeed(ifPhysics);
 
 lifetimeCur--;
 if (lifetimeCur == 0) instance_destroy();

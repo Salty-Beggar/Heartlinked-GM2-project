@@ -13,7 +13,10 @@
     "name":"Chaincutter",
     "path":"folders/Objects/Entities/Players/Chaincutter.yy",
   },
-  "parentObjectId":null,
+  "parentObjectId":{
+    "name":"pObj_entityParent",
+    "path":"objects/pObj_entityParent/pObj_entityParent.yy",
+  },
   "persistent":false,
   "physicsAngularDamping":0.1,
   "physicsDensity":0.5,

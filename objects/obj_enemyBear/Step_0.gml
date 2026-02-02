@@ -4,13 +4,13 @@
 stun.step();
 dodge.step();
 
-PhysicsMonomanager.applyFriction(physics);
+PhysicsMonomanager.applyFriction(ifPhysics);
 
 detection.step();
 aiManager.step();
 
-if (slash.isBeingDone) ActionObjectSubmanager.slash.step(slash);
+if (slash.isBeingDone) ActionObjectManager.slash.step(slash);
 attack.step();
 
-PhysicsMonomanager.applyCollision(physics);
-PhysicsMonomanager.applySpeed(physics);
+PhysicsMonomanager.applyCollision(ifPhysics);
+PhysicsMonomanager.applySpeed(ifPhysics);

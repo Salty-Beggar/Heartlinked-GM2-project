@@ -15,8 +15,8 @@
     "path":"folders/Objects/Entities/Enemies/Bear.yy",
   },
   "parentObjectId":{
-    "name":"obj_enemyParent",
-    "path":"objects/obj_enemyParent/obj_enemyParent.yy",
+    "name":"pObj_enemyParent",
+    "path":"objects/pObj_enemyParent/pObj_enemyParent.yy",
   },
   "persistent":false,
   "physicsAngularDamping":0.1,
