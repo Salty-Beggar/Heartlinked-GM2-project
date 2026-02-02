@@ -3,4 +3,3 @@
 
 draw_self();
 attack.draw();
-stun.draw();

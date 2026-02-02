@@ -4,8 +4,6 @@
 // Inherit the parent event
 event_inherited();
 
-initialize(ENEMY_TYPE.ghost); // OBSERVATION_ENEMY002.
-
 notifyStunStart = function() {
 	aiManager.isMovingStack++;
 	if (aiManager.dash.isBeingDone) aiManager.dash.stop();
@@ -69,7 +67,6 @@ aiManager = {
 			_p.mask_index = spr_ghostDashing;
 			_p.ifPhysics.appliesFrictionStack++;
 			_p.aiManager.isMovingStack++;
-			_p.stun.canBeStunnedStack++;
 			teleportsCur = 0;
 			var curTeleportDir = irandom(359);
 			teleportDir = curTeleportDir;
@@ -84,11 +81,10 @@ aiManager = {
 			_p.mask_index = spr_ghost;
 			_p.ifPhysics.appliesFrictionStack--;
 			_p.aiManager.isMovingStack--;
-			_p.stun.canBeStunnedStack--;
 			_p.image_angle = 0;
 		},
 		step: function() {
-			if (_p.stun.isStunnedStack == 0) cooldownFramesCur--;
+			if (!_p.isStunned) cooldownFramesCur--;
 			if (cooldownFramesCur == 0) {
 				cooldownFramesCur = cooldownFramesBase+irandom(cooldownFramesVar);
 				start();
@@ -106,7 +102,7 @@ aiManager = {
 				if (teleportsCur != teleports) audio_sound_gain(teleportSound, soundRatio*0.45, 0);
 				with (_p) {
 					if (place_meeting(x, y, TAGGED_MEMBER_INST)) {
-						PartyManager.damageTaggedMember(10);
+						PartyManager.damageParty(TAGGED_MEMBER_INST, 10);
 					}
 				}
 				curDistance += point_distance(0, 0, _p.ifPhysics.hSpd, _p.ifPhysics.vSpd); // OBSERVATION_PHYSICS001: Create a function of sorts to keep track of delta distance.

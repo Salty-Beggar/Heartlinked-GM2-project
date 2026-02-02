@@ -4,8 +4,6 @@
 // Inherit the parent event
 event_inherited();
 
-initialize(ENTITY_TYPE.enemy_mage); // OBSERVATION_ENEMY002: Associate with enemy type.
-
 notifyStunStart = function() {
 	aiManager.canMoveStack++;
 	aiManager.shot.cooldownFramesCur = aiManager.shot.cooldownFramesBase;
@@ -48,7 +46,7 @@ aiManager = {
 		chargeAppearFrames: 30,
 		
 		step: function() {
-			if (_p.detection.isDetecting) {
+			if (_p.detection.isDetecting && _p.effectStacks[EFFECT_TYPE.stun] == 0) {
 				
 				cooldownFramesCur--;
 				if (cooldownFramesCur == 0) {

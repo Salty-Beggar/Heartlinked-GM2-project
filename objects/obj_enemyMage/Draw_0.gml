@@ -3,4 +3,3 @@
 
 draw_self();
 aiManager.draw();
-stun.draw();

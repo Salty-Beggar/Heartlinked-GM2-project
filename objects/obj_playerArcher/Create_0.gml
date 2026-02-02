@@ -11,7 +11,8 @@ isMovementSlowedDownStack = 0;
 shot = {
 	_p: other,
 	start: function(dirI, spdI, dmgI, colorI, knockbackI, piercesI, isChargedI, isHeavyI) {
-		var newArrow = EntityManager.instantiateEntity(ENTITY_TYPE.projectile_archerArrow, _p.x, _p.y, {
+		var shootOffset = 6;
+		var newArrow = EntityManager.instantiateEntity(ENTITY_TYPE.projectile_archerArrow, _p.x+dcos(dirI)*shootOffset, _p.y-dsin(dirI)*shootOffset, {
 			dir: dirI,
 			spd: spdI,
 			dmg: dmgI,
@@ -48,7 +49,7 @@ shooting = {
 	isCharging: false,
 	chargeFramesCur: 0,
 	isInCooldown: false,
-	cooldownFrames: 45,
+	cooldownFrames: 40,
 	cooldownFramesCur: 0,
 	
 	recoilFrames: 15,
@@ -157,7 +158,7 @@ shooting = {
 		if (isDelaying) {
 			delayFramesCur--;
 			var dashForce = 9.4;
-			if (InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.primary)) {
+			if (_p.isInputPressed(INPUT_BUTTON_COMMAND.primary, BACKSTAGE_COMMANDS.press)) {
 				PartyManager.playerIFrames = 20;
 				PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(_p.lastDirection)*dashForce);
 				PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(_p.lastDirection)*dashForce);
@@ -191,7 +192,7 @@ shooting = {
 					audio_play_sound(snd_defaultCharge, 0, false, 1.0, 0, 1.0+(array_length(shotTypes)-i-2)*0.2);
 				}
 			}
-			if (!InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.primary)) { 
+			if (!_p.isInputHeld(INPUT_BUTTON_COMMAND.primary)) { 
 				var wasShotSuccesful = doShotAction();
 				stopCharge();
 				if (wasShotSuccesful) {
@@ -202,7 +203,7 @@ shooting = {
 		}
 		
 		if (clickFramesCur > 0) clickFramesCur--;
-		if (!InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.utility) && InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.primary)) {
+		if (!_p.isInputHeld(INPUT_BUTTON_COMMAND.utility) && _p.isInputHeld(INPUT_BUTTON_COMMAND.primary)) {
 			clickFramesCur = clickFrames;
 		}
 		
@@ -265,14 +266,20 @@ hook = {
 	cooldownFramesCur: 0,
 	
 	force: DEFAULT_FRICTION+0.65,
+	forceAttack: DEFAULT_FRICTION+0.8,
 	forceBase: DEFAULT_FRICTION+0.2,
 	forceVar: 0.4,
 	curXTarget: undefined,
 	curYTarget: undefined,
 	
-	ropeFrames: 100,
-	ropeFramesCur: 100,
-	ropeHookCost: 100,
+	ropeFrames: 120,
+	ropeFramesCur: 120,
+	ropeHookCost: 120,
+	
+	isAttack: false,
+	contactDmg: 4,
+	enemyDmg: 1,
+	contactZapStacks: 0.5,
 	
 	isCharging: false,
 	chargeFrames: 25,
@@ -280,12 +287,14 @@ hook = {
 	startCharge: function() {
 		isCharging = true;
 		chargeFramesCur = 0;
-		_p.isMovementSlowedDownStack++;
+		//_p.isMovementSlowedDownStack++;
+		_p.shooting.canBeDoneStack++;
 		canBeDoneStack++;
 	},
 	stopCharge: function() {
 		isCharging = false;
-		_p.isMovementSlowedDownStack--;
+		//_p.isMovementSlowedDownStack--;
+		_p.shooting.canBeDoneStack--;
 		canBeDoneStack--;
 	},
 	
@@ -294,30 +303,36 @@ hook = {
 	
 	hookSpd: 24,
 	hookLifetime: 10,
+	stopIFrames: 5,
 	
-	isSpinning: false,
-	curSpinSpd: undefined,
-	curSpinAngle: undefined,
-	curSpinDist: undefined,
-	curSpinX: undefined,
-	curSpinY: undefined,
-	curSpinDir: undefined,
-	startSpin: function(spdI, angleI, distI, dirI) {
-		isSpinning = true;
-		_p.movement.canBeDoneStack++;
-		curSpinSpd = spdI;
-		curSpinAngle = angleI;
-		curSpinDist = distI;
-		curSpinDir = dirI;
-		curSpinX = curXTarget;
-		curSpinY = curYTarget;
-	},
-	stopSpin: function() {
-		isSpinning = false;
-		_p.movement.canBeDoneStack--;
-	},
+	#region Deprecated
+		isSpinning: false,
+		curSpinSpd: undefined,
+		curSpinAngle: undefined,
+		curSpinDist: undefined,
+		curSpinX: undefined,
+		curSpinY: undefined,
+		curSpinDir: undefined,
+		startSpin: function(spdI, angleI, distI, dirI) {
+			isSpinning = true;
+			_p.movement.canBeDoneStack++;
+			curSpinSpd = spdI;
+			curSpinAngle = angleI;
+			curSpinDist = distI;
+			curSpinDir = dirI;
+			curSpinX = curXTarget;
+			curSpinY = curYTarget;
+		},
+		stopSpin: function() {
+			isSpinning = false;
+			_p.movement.canBeDoneStack--;
+		},
+	#endregion
 	
-	startHook: function(dirI, spdI, dmgI, colorI, knockbackI, lifetimeI) {
+	startHook: function(dirI, spdI, dmgI, colorI, knockbackI, lifetimeI, isAttackI = false) {
+		if (isAttackI) {
+			isAttack = true;
+		}
 		var newHook = instance_create_layer(_p.x, _p.y, "Instances", obj_archerHook, {
 			dir: dirI,
 			spd: spdI,
@@ -330,33 +345,80 @@ hook = {
 	},
 	
 	start: function(xTargI, yTargI) {
+		if (isAttack) {
+			attackInstTargetList = EntityManager.constructInstTargetList(
+				[],
+				[],
+				[HealthIFMonomanager.interfaceMap]
+			);
+		}
 		audio_play_sound(snd_sentinelLand, 0, false, 1.0, 0, 1.5);
 		PhysicsMonomanager.startFlying(_p);
 		isBeingDone = true;
 		isHookingEnemy = false;
 		_p.movement.canBeDoneStack++;
+		canBeDoneStack++;
 		curXTarget = xTargI;
 		curYTarget = yTargI;
 		_p.canLeaveStack++;
 		_p.shooting.canBeDoneStack++;
 	},
 	startEnemy: function(enemyTargI) {
+		if (isAttack) {
+			attackInstTargetList = EntityManager.constructInstTargetList(
+				[],
+				[],
+				[HealthIFMonomanager.interfaceMap]
+			);
+			// EffectSubmanager.riseEffect(EFFECT_TYPE.zap, enemyTargI, 1.0*ZAP_UNIT, 400);
+		}
+		canBeDoneStack++;
 		audio_play_sound(snd_sentinelLand, 0, false, 1.0, 0, 1.5);
 		isBeingDone = true;
 		isHookingEnemy = true;
 		curEnemyTarg = enemyTargI;
 		_p.canLeaveStack++;
 		_p.shooting.canBeDoneStack++;
-		EnemySubmanager.stunEnemy(enemyTargI, true);
+		// OBSERVATION_EFFECT001: There has to be a way to stun an enemy consistently, for some time.
 	},
 	step: function() {
 		ropeFramesCur++;
 		if (ropeFramesCur > ropeFrames) ropeFramesCur = ropeFrames;
 		
 		if (isBeingDone) {
-			PartyManager.playerIFrames++;
+			PartyManager.playerIFrames = 2;
 			if (!isHookingEnemy) {
+				
 				var curAngle = point_direction(_p.x, _p.y, curXTarget, curYTarget);
+				
+				if (isAttack) {
+					EntityManager.instTargetListForeach(
+						attackInstTargetList, function(instI, extraInfoI) {
+							with (extraInfoI._p) {
+								var _prevMask = mask_index;
+								mask_index = spr_archerBarrier;
+								image_angle = extraInfoI.curAngle;
+								if (place_meeting(x, y, instI) && !EntityManager.instEntityHasTag(instI, ENTITY_TAG.partyMember)) {
+									PhysicsMonomanager.applyKnockback(instI.ifPhysics, 5, extraInfoI.curAngle);
+									EnemySubmanager.damageEnemy(
+										instI, extraInfoI._o.contactDmg,
+										{ dir: extraInfoI.curAngle}
+									);
+									// EffectSubmanager.riseEffect(EFFECT_TYPE.zap, instI, 0.5*ZAP_UNIT, 400);
+									EffectSubmanager.riseEffect(EFFECT_TYPE.stun, instI, 2*STUN_UNIT);
+									EntityManager.instTargetListRemove(instI);
+								}
+								mask_index = _prevMask;
+								image_angle = 0;
+							}
+						},
+						{
+							_o: _p.hook,
+							_p,
+							curAngle
+						}
+					);
+				}
 				
 				if (!isSpinning) {
 					var curForce = force;
@@ -379,23 +441,62 @@ hook = {
 					stop(true);
 				}
 				
-			}else {
-				var curAngle = point_direction(curEnemyTarg.x, curEnemyTarg.y, _p.x, _p.y);
-				PhysicsMonomanager.addHSpeed(curEnemyTarg.ifPhysics, dcos(curAngle)*force);
-				PhysicsMonomanager.addVSpeed(curEnemyTarg.ifPhysics, -dsin(curAngle)*force);
+			}
+			else {
 				
-				if (
+				EffectSubmanager.riseEffect(EFFECT_TYPE.stun, curEnemyTarg, STUN_UNIT*3);
+				if (isAttack) {
+					EntityManager.instTargetListForeach(
+						attackInstTargetList, function(instI, extraInfoI) {
+							with (extraInfoI.curEnemyTarg) {
+								var _prevMask = mask_index;
+								mask_index = spr_archerBarrier;
+								image_angle = extraInfoI.curAngle;
+								if (place_meeting(x, y, instI) && !EntityManager.instEntityHasTag(instI, ENTITY_TAG.partyMember)) {
+									EnemySubmanager.damageEnemy(
+										instI, extraInfoI._o.contactDmg
+									);
+									EnemySubmanager.damageEnemy(
+										id, extraInfoI._o.enemyDmg
+									);
+									// EffectSubmanager.riseEffect(EFFECT_TYPE.zap, instI, 0.5*ZAP_UNIT, 400);
+									EntityManager.instTargetListRemove(instI);
+								}
+								mask_index = _prevMask;
+								image_angle = 1.0;
+							}
+						},
+						{
+							_o: _p.hook,
+							curEnemyTarg,
+							curAngle: point_direction(curEnemyTarg.x, curEnemyTarg.y, _p.x, _p.y)
+						}
+					);
+				}
+				
+				if (!instance_exists(curEnemyTarg)) {
+					stop(false);
+				}else {
+				
+					var curAngle = point_direction(curEnemyTarg.x, curEnemyTarg.y, _p.x, _p.y);
+					PhysicsMonomanager.addHSpeed(curEnemyTarg.ifPhysics, dcos(curAngle)*force);
+					PhysicsMonomanager.addVSpeed(curEnemyTarg.ifPhysics, -dsin(curAngle)*force);
+				
+					if (
 			
-					point_distance(_p.x, _p.y, curEnemyTarg.x, curEnemyTarg.y) <= point_distance(0, 0, curEnemyTarg.ifPhysics.hSpd, curEnemyTarg.ifPhysics.vSpd)
-				) {
-					stop(true);
+						point_distance(_p.x, _p.y, curEnemyTarg.x, curEnemyTarg.y) <= point_distance(0, 0, curEnemyTarg.ifPhysics.hSpd*2, curEnemyTarg.ifPhysics.vSpd*2)
+					) {
+						curEnemyTarg.x = _p.x;
+						curEnemyTarg.y = _p.y;
+						stop(true);
+					}
 				}
 			}
-			if (isBeingDone && InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.utility)) {
+			if (isBeingDone && _p.isInputPressed(INPUT_BUTTON_COMMAND.utility)) {
 				if (isSpinning) stopSpin();
 				stop();
 			}
-			else if (false && isBeingDone && _p.memberType.stamina >= 30 && InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.primary)) {
+			else if (false && isBeingDone && _p.memberType.stamina >= 30 && _p.isInputPressed(INPUT_BUTTON_COMMAND.primary)) {
 				if (isSpinning) stopSpin();
 				
 				_p.memberType.stamina -= 25;
@@ -430,7 +531,7 @@ hook = {
 			}
 		}
 		
-		if (canBeDoneStack == 0 && !isInCooldown && _p.isControlled && !isCharging && InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.utility)) {
+		if (canBeDoneStack == 0 && !isInCooldown && _p.isControlled && !isCharging && _p.isInputPressed(INPUT_BUTTON_COMMAND.utility)) {
 			//start(ScreenManager.getMouseX(), ScreenManager.getMouseY());
 			startCharge();
 		}
@@ -441,18 +542,54 @@ hook = {
 			curRatio = min(curRatio, ropeFramesCur/ropeHookCost);
 			var linearRatio = curRatio;
 			//curRatio = dsin(curRatio*90);
-			if (!InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.utility)) {
-				startHook(INPUT_VALUE_COMMAND.joystick2.returnDirection(_p), hookSpd, 0, c_white, 0, curRatio*hookLifetime);
+			
+			var curDir = INPUT_VALUE_COMMAND.joystick2.returnDirection(_p);
+			var maxRatio = min(1.0, ropeFramesCur/ropeHookCost);
+			var curRatio = min(curRatio, maxRatio);
+			if (!_p.isInputHeld(INPUT_BUTTON_COMMAND.utility)) {
+				//startHook(INPUT_VALUE_COMMAND.joystick2.returnDirection(_p), hookSpd, 0, c_white, 0, curRatio*hookLifetime);
+				var startedEnemy = false;
+				var xPos = _p.x+dcos(curDir)*curRatio*hookLifetime*hookSpd;
+				var yPos = _p.y-dsin(curDir)*curRatio*hookLifetime*hookSpd;
+				while (collision_line(_p.x, _p.y, xPos, yPos, obj_collision, true, false)) {
+					curRatio -= 0.05;
+					var xPos = _p.x+dcos(curDir)*curRatio*hookLifetime*hookSpd;
+					var yPos = _p.y-dsin(curDir)*curRatio*hookLifetime*hookSpd;
+				}
+				for (var i = 0; i < instance_number(pObj_enemyParent); i++) {
+					var curEnemy = instance_find(pObj_enemyParent, i);
+					if (point_distance(xPos, yPos, curEnemy.x, curEnemy.y) < 16) {
+						startEnemy(curEnemy);
+						startedEnemy = true;
+						break;
+					}
+				}
+				if (!startedEnemy) start(xPos, yPos);
 				stopCharge();
 				ropeFramesCur -= linearRatio*ropeHookCost;
-			}else if (_p.memberType.stamina >= 25 && InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.primary)) {
+				isAttack = false;
+			}else if (_p.memberType.stamina >= 25 && _p.isInputPressed(INPUT_BUTTON_COMMAND.primary)) {
 				_p.memberType.stamina -= 25;
-				var wireX = _p.x+dcos(INPUT_VALUE_COMMAND.joystick2.returnDirection(_p))*hookSpd*hookLifetime*curRatio;
-				var wireY = _p.y-dsin(INPUT_VALUE_COMMAND.joystick2.returnDirection(_p))*hookSpd*hookLifetime*curRatio;
-				_p.wireTrap.start(wireX, wireY);
-				audio_play_sound(snd_archerLoad, 0, false, 1.0, 0, 1.0);
+				isAttack = true;
+				var startedEnemy = false;
+				var xPos = _p.x+dcos(curDir)*curRatio*hookLifetime*hookSpd;
+				var yPos = _p.y-dsin(curDir)*curRatio*hookLifetime*hookSpd;
+				while (collision_line(_p.x, _p.y, xPos, yPos, obj_collision, true, false)) {
+					curRatio -= 0.05;
+					var xPos = _p.x+dcos(curDir)*curRatio*hookLifetime*hookSpd;
+					var yPos = _p.y-dsin(curDir)*curRatio*hookLifetime*hookSpd;
+				}
+				for (var i = 0; i < instance_number(pObj_enemyParent); i++) {
+					var curEnemy = instance_find(pObj_enemyParent, i);
+					if (point_distance(xPos, yPos, curEnemy.x, curEnemy.y) < 16) {
+						startEnemy(curEnemy);
+						startedEnemy = true;
+						break;
+					}
+				}
+				if (!startedEnemy) start(xPos, yPos);
 				stopCharge();
-				ropeFramesCur -= curRatio*ropeHookCost;
+				ropeFramesCur -= linearRatio*ropeHookCost;
 			}
 		}
 		
@@ -464,22 +601,26 @@ hook = {
 		}
 	},
 	stop: function(immediateStopI) {
+		if (isAttack) {
+			EntityManager.cleanupInstTargetList(attackInstTargetList);
+		}
 		isBeingDone = false;
 		PhysicsMonomanager.stopFlying(_p);
 		audio_play_sound(snd_archerLoad, 0, false, 1.0, 0, 1.0);
 		if (!isHookingEnemy) _p.movement.canBeDoneStack--;
 		else {
-			EnemySubmanager.removeStunStack(curEnemyTarg);
+			// OBSERVATION_EFFECT001: There has to be a way to stun an enemy consistently, for some time.
+			//EnemySubmanager.removeStunStack(curEnemyTarg);
 		}
 		_p.canLeaveStack--;
-		PartyManager.playerIFrames += 15;
+		PartyManager.playerIFrames += stopIFrames;
 		if (immediateStopI) {
 			if (!isHookingEnemy) {
 				PhysicsMonomanager.setHSpeed(_p.ifPhysics, 0);
 				PhysicsMonomanager.setVSpeed(_p.ifPhysics, 0);
 			}else {
-				PhysicsMonomanager.setHSpeed(curEnemyTarg.ifPhysics, 0);
-				PhysicsMonomanager.setVSpeed(curEnemyTarg.ifPhysics, 0);
+				PhysicsMonomanager.setHSpeed(curEnemyTarg.ifPhysics, curEnemyTarg.ifPhysics.hSpd*0.3);
+				PhysicsMonomanager.setVSpeed(curEnemyTarg.ifPhysics, curEnemyTarg.ifPhysics.vSpd*0.3);
 			}
 		}else {
 			if (!isHookingEnemy) {
@@ -507,10 +648,19 @@ hook = {
 		}
 		
 		if (isBeingDone) {
-			if (!isHookingEnemy)
+			if (!isHookingEnemy) {
 				draw_sprite(spr_archerHookHooked, 0, curXTarget, curYTarget);
-			else
+				if (isAttack) {
+					var curAngle = point_direction(_p.x, _p.y, curXTarget, curYTarget);
+					draw_sprite_ext(spr_archerBarrier, 0, _p.x, _p.y, 1.0, 1.0, curAngle, c_white, 1.0);
+				}
+			}else {
 				draw_sprite(spr_archerHookHooked, 0, curEnemyTarg.x, curEnemyTarg.y);
+				if (isAttack) {
+					var curAngle = point_direction(curEnemyTarg.x, curEnemyTarg.y, _p.x, _p.y);
+					draw_sprite_ext(spr_archerBarrier, 0, curEnemyTarg.x, curEnemyTarg.y, 1.0, 1.0, curAngle, c_white, 1.0);
+				}
+			}
 		}
 		
 		var fullRopeRatio = ropeFramesCur/ropeFrames;

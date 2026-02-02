@@ -13,3 +13,4 @@ image_angle = dir;
 PhysicsMonomanager.applySpeed(ifPhysics);
 
 obj_playerArcher.canLeaveStack++;
+obj_playerArcher.shooting.canBeDoneStack++;

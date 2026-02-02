@@ -8,7 +8,7 @@ for (var i = 0; i < instance_number(pObj_enemyParent); i++) {
 		ds_map_add(hitEnemies, curEnemy.id, pointer_null);
 		PhysicsMonomanager.applyKnockback(curEnemy.ifPhysics, knockback, dir);
 		EnemySubmanager.damageEnemy(curEnemy, dmg);
-		if (isCharged) EnemySubmanager.applyElectricity(curEnemy, debuffStacks);
+		if (isCharged) EffectSubmanager.riseEffect(EFFECT_TYPE.zap, curEnemy, debuffStacks, 500);
 		
 		if (piercesCur == pierces) {
 			instance_destroy();

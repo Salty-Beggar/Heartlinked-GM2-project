@@ -3,6 +3,7 @@
 
 spawnFrames = 100;
 spawnFramesCur = 100;
+appearFrames = 30;
 isSpawning = false;
 hasSpawned = false;
 enemySpr = enemyEntityType.defaultSpr;

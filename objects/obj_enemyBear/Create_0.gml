@@ -3,17 +3,20 @@
 
 // Inherit the parent event
 event_inherited();
-initialize(ENTITY_TYPE.enemy_bear);
 
 notifyStunStart = function() {
 	aiManager.canMoveStack++;
-	if (attack.isDelaying) attack.stopDelay();
+	if (attack.isDelaying) attack.stopDelay(true);
 	attack.canBeDoneStack++;
 }
 
 notifyStunEnd = function() {
 	aiManager.canMoveStack--;
 	attack.canBeDoneStack--;
+	if (isVulnerable) {
+		isVulnerable = false;
+		effectResistance[EFFECT_TYPE.stun] += STUN_UNIT;
+	}
 }
 
 enum bear_aiModes {
@@ -55,10 +58,14 @@ aiManager = {
 slash = ActionObjectManager.slash.construct(self);
 notifySlashStop = function() {
 	attack.startCooldown();
-	stun.canBeStunnedStack++;
+	if (isVulnerable) {
+		isVulnerable = false;
+		effectResistance[EFFECT_TYPE.stun] += STUN_UNIT;
+	}
 }
 
-stun.canBeStunnedStack++;
+effectResistance[EFFECT_TYPE.stun] += STUN_UNIT;
+isVulnerable = false;
 
 attack = {
 	_p: other,
@@ -116,36 +123,45 @@ attack = {
 	},
 	
 	slashHitFunction: function(instI) {
-		PartyManager.damageTaggedMember(dmg);
+		if (instI.id == TAGGED_MEMBER_INST.id)
+			PartyManager.damageMemberInst(instI, dmg)
 	},
 	
 	startCooldown: function() {
 		isInCooldown = true;
+		_p.isVulnerable = true;
 		cooldownFramesCur = cooldownFrames;
-		_p.stun.canBeStunnedStack--;
+		_p.effectResistance[EFFECT_TYPE.stun] -= STUN_UNIT;
 		_p.aiManager.canMoveStack++;
 	},
-	stopCooldown: function() {
+	stopCooldown: function(forcedI = false) {
+		if (!forcedI) {
+			_p.effectResistance[EFFECT_TYPE.stun] += STUN_UNIT;
+			_p.isVulnerable = false;
+		}
 		isInCooldown = false;
-		_p.stun.canBeStunnedStack++;
 		_p.aiManager.canMoveStack--;
 	},
 	
 	startDelay: function() {
-		_p.stun.canBeStunnedStack--;
+		_p.isVulnerable = true;
+		_p.effectResistance[EFFECT_TYPE.stun] -= STUN_UNIT;
 		audio_play_sound(snd_enemyDelay, 0, false, 2.0, 0, 0.9+random(0.2));
 		isDelaying = true;
 		chargeAnimation.start();
-		//_p.stun.canBeStunnedStack++;
+		//_p.effectResistance[EFFECT_TYPE.stun] += STUN_UNIT;
 		delayFramesCur = (_p.aiManager.curMode == bear_aiModes.slow) ? delayFrames : delayFramesRunning;
 		_p.aiManager.canMoveStack++;
 		direction = point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y);
 	},
 	
-	stopDelay: function() {
-		_p.stun.canBeStunnedStack++;
+	stopDelay: function(forcedI = false) {
+		if (!forcedI) {
+			_p.effectResistance[EFFECT_TYPE.stun] += STUN_UNIT;
+			_p.isVulnerable = false;
+		}
 		isDelaying = false;
-		//_p.stun.canBeStunnedStack--;
+		//_p.effectResistance[EFFECT_TYPE.stun] -= STUN_UNIT;
 		_p.aiManager.canMoveStack--;
 	},
 	
@@ -153,24 +169,28 @@ attack = {
 		isBeingDone = true;
 		_p.dodge.cooldownFramesCur = _p.dodge.cooldownFrames;
 		if (isDelaying) stopDelay();
-		_p.stun.canBeStunnedStack--;
+		_p.effectResistance[EFFECT_TYPE.stun] -= STUN_UNIT;
 		_p.aiManager.curMode = bear_aiModes.slow;
 		_p.aiManager.canMoveStack++;
 		_p.dodge.canBeDoneStack++;
-		var targetMap = ds_map_create();
-		ds_map_add(targetMap, TAGGED_MEMBER_INST, pointer_null); // OBSERVATION_ACTIONOBJECT001: This will cause an error when the member type switches in the middle of the attack.
+		var targetList = EntityManager.constructInstTargetList(
+			[ENTITY_TAG.partyMember],
+			[],
+			[],
+			[]
+		);
 		_p.slash.startDefault(
 			3,
 			spr_bearAttack,
 			direction,
-			targetMap,
+			targetList,
 			slashHitFunction
 		);
 		animationSpeedFramesCur = 0;
 		animationFrame = 0;
 	},
 	step: function() {
-		if (_p.aiManager.curMode == bear_aiModes.fast && !isDelaying && !_p.slash.isBeingDone && _p.stun.isStunnedStack == 0 && !isInCooldown) audio_sound_gain(threatSound, max(0, 1-point_distance(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y)/soundDistance)*0.6, 0);
+		if (_p.aiManager.curMode == bear_aiModes.fast && !isDelaying && !_p.slash.isBeingDone && _p.isStunned == 0 && !isInCooldown) audio_sound_gain(threatSound, max(0, 1-point_distance(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y)/soundDistance)*0.6, 0);
 		else audio_sound_gain(threatSound, 0, 0);
 		
 		if (isBeingDone) {
@@ -183,7 +203,7 @@ attack = {
 		}
 		
 		if (isInCooldown) {
-			if (_p.stun.isStunnedStack == 0) cooldownFramesCur--;
+			if (_p.isStunned == 0) cooldownFramesCur--;
 			if (cooldownFramesCur == 0) stopCooldown();
 		}
 		
@@ -233,7 +253,7 @@ dodge = {
 	triggerDistance: 50,
 	start: function() {
 		audio_play_sound(snd_enemyDelay, 0, false, 2.0, 0, 0.9+random(0.2));
-		//_p.stun.canBeStunnedStack++;
+		//_p.effectResistance[EFFECT_TYPE.stun] += STUN_UNIT;
 		isBeingDone = true;
 		_p.aiManager.canMoveStack++;
 		durationFramesCur = durationFrames;
@@ -247,7 +267,7 @@ dodge = {
 	},
 	stop: function() {
 		isBeingDone = false;
-		//_p.stun.canBeStunnedStack--;
+		//_p.effectResistance[EFFECT_TYPE.stun] -= STUN_UNIT;
 		_p.aiManager.canMoveStack--;
 	},
 	step: function() {

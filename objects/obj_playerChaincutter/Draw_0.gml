@@ -4,5 +4,6 @@
 flameThrow.draw();
 PartyManager.DEBUG_drawSelfDefault(self);
 slashCombo.draw();
+sprintSlash.draw();
 chainsawSlash.draw();
-heat.draw();
+// heat.draw();

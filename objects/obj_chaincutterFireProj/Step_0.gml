@@ -8,8 +8,11 @@ for (var i = 0; i < instance_number(pObj_enemyParent); i++) {
 	if (instance_exists(curEnemy) && !ds_map_exists(hitEnemies, curEnemy.id) && place_meeting(x, y, curEnemy)) {
 		ds_map_add(hitEnemies, curEnemy.id, pointer_null);
 		//PhysicsMonomanager.applyKnockback(curEnemy.ifPhysics, knockback, dir);
-		EnemySubmanager.damageEnemyFire(curEnemy, dmg);
-		EnemySubmanager.applyFire(curEnemy, stacks);
+		EnemySubmanager.damageEnemy(
+			curEnemy, dmg,
+			HealthIFMonomanager.constructExtraInfo_ignoreDmgEffects()
+		);
+		EffectSubmanager.addEffectStacks(EFFECT_TYPE.burn, curEnemy, stacks);
 	}
 }
 

@@ -10,5 +10,3 @@ lunge.step();
 PhysicsMonomanager.applyCollision(ifPhysics);
 PhysicsMonomanager.applySpeed(ifPhysics);
 z += zSpd;
-
-stun.step();

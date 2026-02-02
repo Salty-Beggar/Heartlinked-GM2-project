@@ -5,6 +5,7 @@
     {"$GMEvent":"v1","%Name":"","collisionObjectId":null,"eventNum":0,"eventType":3,"isDnD":false,"name":"","resourceType":"GMEvent","resourceVersion":"2.0",},
     {"$GMEvent":"v1","%Name":"","collisionObjectId":null,"eventNum":0,"eventType":0,"isDnD":false,"name":"","resourceType":"GMEvent","resourceVersion":"2.0",},
     {"$GMEvent":"v1","%Name":"","collisionObjectId":null,"eventNum":0,"eventType":8,"isDnD":false,"name":"","resourceType":"GMEvent","resourceVersion":"2.0",},
+    {"$GMEvent":"v1","%Name":"","collisionObjectId":null,"eventNum":73,"eventType":8,"isDnD":false,"name":"","resourceType":"GMEvent","resourceVersion":"2.0",},
   ],
   "managed":true,
   "name":"obj_playerArcher",
@@ -14,8 +15,8 @@
     "path":"folders/Objects/Entities/Players/Archer.yy",
   },
   "parentObjectId":{
-    "name":"obj_playerParent",
-    "path":"objects/obj_playerParent/obj_playerParent.yy",
+    "name":"pObj_playerParent",
+    "path":"objects/pObj_playerParent/pObj_playerParent.yy",
   },
   "persistent":false,
   "physicsAngularDamping":0.1,

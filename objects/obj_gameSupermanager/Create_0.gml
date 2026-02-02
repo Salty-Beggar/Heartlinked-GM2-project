@@ -1,6 +1,8 @@
 /// @description Insert description here
 // You can write your code in this editor
 
+#macro GameSupermanager obj_gameSupermanager
+
 #region Screen manager
 
 #macro ScreenManager global.screenManager
@@ -103,7 +105,7 @@ global.inputManager = {
 			GUILogManager.addLog("Keyboard has been set as input mode");
 		}
 		
-		for (var i = 0; i < array_length(gamepadArr); i++) {
+		/*for (var i = 0; i < array_length(gamepadArr); i++) {
 			var curGamepad = gamepadArr[i];
 			if (gamepad_button_check_pressed(curGamepad, gp_select)) {
 				focusGamepad(curGamepad);
@@ -112,11 +114,11 @@ global.inputManager = {
 					GUILogManager.addLog("Gamepad has been set as input mode");
 				}
 			}
-		}
+		}*/
 	},
 	
 	#region Gamepad connection management
-	isGamepadConnected: false,
+	/*isGamepadConnected: false,
 	gamepadArr: [],
 	activeGamepad: undefined,
 	asyncGamepadDiscoveredEvent: function(padIndexI) {
@@ -143,7 +145,7 @@ global.inputManager = {
 	focusGamepad: function(gamepadI) {
 		activeGamepad = gamepadI;
 		GUILogManager.addLog("Gamepad "+string(gamepadI)+" focused");
-	},
+	},*/
 	#endregion
 	
 	#region Input types
@@ -297,7 +299,10 @@ InputManager.initializeInputCommands();
 		#macro MEMBER_TYPE PartyManager.memberTypes
 		#macro TAGGED_MEMBER_INST PartyManager.taggedMemberInst
 	#macro InterfaceManager global.gameplayManager.interfaceManager
+		#macro INTERFACE_AMOUNT 2
+		#macro INTERFACE_ARR InterfaceManager.interfaceArr
 		#macro HealthIFMonomanager InterfaceManager.healthInterfaceMonomanager
+			#macro HealthInterface HealthIFMonomanager
 		#macro PhysicsMonomanager InterfaceManager.physicsMonomanager
 			#macro DEFAULT_FRICTION 0.4
 	#macro EntityManager global.gameplayManager.entityManager
@@ -308,6 +313,22 @@ InputManager.initializeInputCommands();
 			partyMember,
 			projectile
 		}
+		#macro EffectSubmanager global.gameplayManager.entityManager.effectSubmanager
+			#macro EFFECT_TYPE_AMOUNT 3
+			enum EFFECT_TYPE {
+				stun,
+				burn,
+				zap,
+				freeze,
+				poison
+			}
+			// STUN
+				#macro STUN_UNIT 80
+			// BURN
+				#macro DMG_GRADUAL 0.35
+				#macro DMG_HIT 0.5
+			// ZAP
+				#macro ZAP_UNIT 10
 		#macro EnemySubmanager global.gameplayManager.entityManager.enemySubmanager
 			#macro HordeSubmanager EnemySubmanager.hordeSubmanager
 				#macro HORDE_MAX_WAVEAMOUNT 99
@@ -330,6 +351,7 @@ global.gameplayManager = {
 		partyManager.createEvent();
 		quarterManager.createEvent();
 		eventManager.createEvent();
+		interfaceManager.createEvent();
 	},
 	gameplayStartEvent: function() {
 		entityManager.gameplayStartEvent();
@@ -371,6 +393,10 @@ global.gameplayManager = {
 		cameraManager.stepEvent();
 		partyManager.stepEvent();
 		eventManager.stepEvent();
+	},
+	preDrawEvent: function() {
+		if (!isInGameplay) return;
+		entityManager.preDrawEvent();
 	},
 	drawEndEvent: function() {
 		if (!isInGameplay) return;
@@ -437,7 +463,7 @@ global.gameplayManager = {
 				var newQuarter = {
 					name: nameI,
 					id: idI,
-					blueprint: _DEBUG_constructEmptyBlueprint() // OBSERVATION_QUARTER001: Later on, quarter blueprints should be initialized based on an encrypted JSON file.
+					blueprint: _DEBUG_constructEmptyBlueprint()
 				};
 				
 				if (idI >= array_length(quarterArr)) 
@@ -447,8 +473,10 @@ global.gameplayManager = {
 			}
 			enum QUARTER_ID {
 				forest_quarter01,
-				forest_quarter02
+				forest_quarter02,
+				forest_quarter03
 			}
+			
 			addQuarter(QUARTER_ID.forest_quarter01, "Forest 01");
 			QuarterConstructionSubmanager.requestQuarterConstruction(
 				QUARTER_ID.forest_quarter01,
@@ -460,6 +488,12 @@ global.gameplayManager = {
 				QUARTER_ID.forest_quarter02,
 				[hlgRm_forestQuarter02]
 			);
+			
+			addQuarter(QUARTER_ID.forest_quarter03, "Forest 03");
+			QuarterConstructionSubmanager.requestQuarterConstruction(
+				QUARTER_ID.forest_quarter03,
+				[hlgRm_forestQuarter03]
+			);
 		},
 		getQuarter: function(idI) {
 			return quarterArr[idI];
@@ -467,7 +501,6 @@ global.gameplayManager = {
 		getCurrentQuarter: function() {
 			return getQuarter(curQuarterID);
 		},
-		// OBSERVATION_TRANSITION003: Should quarter transitioning functions be mediated by the transition manager/
 		goToQuarter: function(idI, transitionExtraInfoI) {
 			curQuarterID = idI;
 			var curQuarter = getQuarter(idI);
@@ -1027,6 +1060,9 @@ global.gameplayManager = {
 		}
 	},
 	
+	/*
+	@PARTY_MANAGER
+	*/
 	partyManager: {
 		curParty: [],
 		curPartySize: 0,
@@ -1036,13 +1072,13 @@ global.gameplayManager = {
 		DEBUG_keys: 0, // OBSERVATION_PARTY006: The amount of keys the player has shouldn't be stored like that.
 		
 		taggedMember: undefined,
-		taggedMemberPartyIndex: undefined,
+		taggedMemberIndex: undefined,
 		taggedMemberInst: undefined,
 		
-		memberTypeAmount: 2,
+		memberTypeAmount: 3,
 		memberTypes: undefined,
 		initializeMemberTypes: function() {
-			var constructMemberType = function(entityTypeI, hlthI) {
+			var constructMemberType = function(entityTypeI, hlthI, logoSprI) {
 				return {
 					entityType: entityTypeI,
 					hlth: hlthI,
@@ -1051,18 +1087,25 @@ global.gameplayManager = {
 					stamina: 100,
 					staminaMax: 100,
 					
+					logoSpr: logoSprI,
+					
 					isInParty: false,
 					partyIndex: undefined
 				}
 			}
 			memberTypes = {
-				chaincutter: constructMemberType(ENTITY_TYPE.member_chaincutter, 80),
-				archer: constructMemberType(ENTITY_TYPE.member_archer, 60)
+				chaincutter: constructMemberType(ENTITY_TYPE.member_chaincutter, 80, spr_playerChaincutterLogo),
+				archer: constructMemberType(ENTITY_TYPE.member_archer, 60, spr_playerArcherLogo),
+				cryomancer: constructMemberType(ENTITY_TYPE.member_cryomancer, 60, spr_playerCryomancerLogo)
 			}
 		},
 		
 		playerIFrames: 0,
 		DEBUG_hitIFrames: 0, // OBSERVATION_PLAYER006
+		
+		healInputFrames: 15,
+		inputFramesCur: 0,
+		isInputting: false,
 		
 		createEvent: function() {
 			initializeMemberTypes();
@@ -1091,7 +1134,6 @@ global.gameplayManager = {
 			}
 		},
 		gameplayStartEvent: function() {
-			// OBSERVATION_PARTY002: The initial party should be decided based on save files.
 			setParty([MEMBER_TYPE.chaincutter, MEMBER_TYPE.archer]);
 			setTaggedMember(0);
 		},
@@ -1100,7 +1142,7 @@ global.gameplayManager = {
 			//transitionCombatInstantiateTaggedMember();
 		},
 		quarterEndEvent: function() {
-			instance_destroy(obj_playerParent); // OBSERVATION_PARTY004, OBSERVATION_TRANSITION003: Places to refactor when organizing member instantiation code correctly.
+			instance_destroy(pObj_playerParent); // OBSERVATION_PARTY004: Places to refactor when organizing member instantiation code correctly.
 		},
 		stepEvent: function() {
 			for (var i = 0; i < curPartySize; i++) {
@@ -1108,12 +1150,34 @@ global.gameplayManager = {
 				if (curParty[i].stamina > curParty[i].staminaMax) curParty[i].stamina = curParty[i].staminaMax;
 			}
 			
-			var nextMember = (taggedMemberPartyIndex+1)%curPartySize;
-			if ( // OBSERVATION_PLAYER007: The member cycling functionality doesn't skip fallen down members, possibly locking the player into a tagged member if there are more than 3.
-				!curParty[nextMember].isDown &&
+			if (isHealing) {
+				healFramesCur++;
+				if (healFramesCur >= healFrames) {
+					applyPairHeal();
+					stopPairHeal();
+				}
+			}
+			
+			if (
 				InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.memberChange)
 			) {
-				combatTagMember(nextMember);
+				isInputting = true;
+			}
+			
+			if (isInputting) {
+				inputFramesCur++;
+				if (inputFramesCur >= healInputFrames && !isHealing) {
+					startPairHeal();
+				}
+				if (InputManager.isButtonTriggerReleased(INPUT_BUTTON_COMMAND.memberChange)) {
+					if (inputFramesCur < healInputFrames) {
+						combatTagNextMember();
+					}else if (isHealing) {
+						stopPairHeal();
+					}
+					isInputting = false;
+					inputFramesCur = 0;
+				}
 			}
 			
 			if (playerIFrames > 0) playerIFrames--;
@@ -1161,10 +1225,19 @@ global.gameplayManager = {
 		// Member tagging
 		combatTagMember: function(indexI) { // OBSERVATION_PARTY005: add calm mode support for member tagging.
 			setTaggedMember(indexI);
+			taggedMemberInst.isControlled = false;
 			swapCombatInstantiateTaggedMember();
 		},
+		combatTagNextMember: function() {
+			var nextMember = (taggedMemberIndex+1)%curPartySize;
+			if (
+				!curParty[nextMember].isDown
+			) {
+				combatTagMember(nextMember);
+			}
+		},
 		setTaggedMember: function(indexI) {
-			taggedMemberPartyIndex = indexI;
+			taggedMemberIndex = indexI;
 			taggedMember = curParty[indexI];
 		},
 		
@@ -1183,10 +1256,10 @@ global.gameplayManager = {
 			curParty[indexI].isInParty = false;
 			array_delete(curParty, indexI, 1);
 			curPartySize--;
-			taggedMemberPartyIndex = taggedMember.partyIndex;
+			taggedMemberIndex = taggedMember.partyIndex;
 		},
 		clearParty: function() {
-			while (array_length(curParty) != 0) removeMemberFromParty(indexI);
+			while (array_length(curParty) != 0) removeMemberFromParty(0);
 		},
 		setParty: function(partyI) {
 			clearParty();
@@ -1221,25 +1294,84 @@ global.gameplayManager = {
 				taggedMember.entityType,
 				taggedMemberInst.x, taggedMemberInst.y
 			);
-			taggedMemberInst.isControlled = false;
+			if (taggedMemberInst.canLeaveStack == 0) instance_destroy(taggedMemberInst);
 			taggedMemberInst = newMemberInst;
 		},
 		
 		#endregion
 		
 		// Member damaging functions
+		isMemberInstHittable: function(instI) {
+			return instI == taggedMemberInst || (isHealing && instI.entityType == healingMember.entityType);
+		},
+		damageParty: function(dmgI, extraInfoI = undefined, ignoresIFramesI = false) {
+			if (!ignoresIFramesI && (DEBUG_hitIFrames > 0 || playerIFrames > 0)) return false;
+			extraInfoI ??= damagePartyInfo.construct_default();
+			var _e = extraInfoI;
+			if (isHealing) {
+				stopPairHeal();
+				_e.isStrong = true;
+			}
+			if (_e.isAllMemberDmg || isHealing) {
+				for (var i = 0; i < curPartySize; i++) {
+					damageMember(curParty[i], dmgI);
+				}
+			}else {
+				damageMember(taggedMember, dmgI);
+			}
+			
+			if (_e.isStrong) {
+				DEBUG_hitIFrames = 120;
+				audio_play_sound(snd_playerFuck, 0, false, 0.5, 0, 1.0);
+			}else {
+				DEBUG_hitIFrames = 60;
+				audio_play_sound(snd_playerHit, 0, false, 1.0, 0, 1.0);
+			}
+			return true;
+		},
+		damagePartyMember: function(memberI, dmgI, extraInfoI, ignoresIFramesI = true) {
+			if (memberI == taggedMember) return damageParty(dmgI, extraInfoI, ignoresIFramesI);
+			var _e = extraInfoI;
+			if (_e.isAllMemberDmg) {
+				for (var i = 0; i < curPartySize; i++) {
+					damageMember(curParty[i], dmgI);
+				}
+			}else {
+				damageMember(memberI, dmgI);
+			}
+			
+			audio_play_sound(snd_playerHit, 0, false, 1.0, 0, 1.0);
+			return true;
+		},
+		damagePartyInfo: {
+			construct_default: function() {
+				return construct();
+			},
+			construct: function() {
+				return {
+					isStrong: false,
+					isAllMemberDmg: false
+				}
+			},
+			append: {
+				strong: function(infoI) {
+					infoI.isStrong = true;
+				},
+				allMemberDmg: function(infoI) {
+					infoI.isAllMemberDmg = true;
+				}
+			}
+		},
 		damageMember: function(memberI, dmgI) {
 			memberI.hlth -= dmgI;
 			if (memberI.hlth <= 0) {
 				fallDownMember(taggedMember);
 			}
 		},
-		damageTaggedMember: function(dmgI) {
-			if (playerIFrames > 0) return false;
-			audio_play_sound(snd_playerHit, 0, false, 1.0, 0, 1.0);
-			playerIFrames = 60;
-			DEBUG_hitIFrames = 60;
-			damageMember(taggedMember, dmgI);
+		damageMemberInst: function(instI, dmgI, partyDmgExtraInfoI = undefined, hlthDmgExtraInfoI = {}, damagesNonTaggedI = false) {
+			if (!damagesNonTaggedI && instI != TAGGED_MEMBER_INST) return false;
+			hlthDmgExtraInfoI.partyDmgExtraInfo = partyDmgExtraInfoI;
+			HealthIFMonomanager.instReceiveDamage(instI, dmgI, hlthDmgExtraInfoI);
 			return true;
 		},
 		fallDownMember: function(memberI) {
@@ -1253,7 +1385,47 @@ global.gameplayManager = {
 			}
 			// OBSERVATION_PARTY001: Make there be a game over. If the last remaining member dies, it won't do anything.
 		},
+		hlthIfReceiveDamageFuncDefault: function(instI, dmgI, extraInfoI = undefined) {
+			extraInfoI ??= {
+				partyDmgExtraInfo: damagePartyInfo.construct_default()
+			}
+			damageParty(dmgI, extraInfoI.partyDmgExtraInfo);
+		},
 		
+		// Party healing
+		isHealing: false,
+		healFrames: 90,
+		healFramesCur: 0,
+		healingMember: undefined,
+		healingMemberInst: undefined,
+		healingMemberIndex: undefined,
+		startPairHeal: function() {
+			audio_play_sound(snd_playerHeal, 0, false);
+			isHealing = true;
+			healFramesCur = 0;
+			healingMember = taggedMember;
+			healingMemberInst = taggedMemberInst;
+			healingMemberIndex = taggedMemberIndex;
+			healingMemberInst.isHealing = true;
+			healingMemberInst.canLeaveStack++;
+			combatTagNextMember();
+		},
+		applyPairHeal: function() {
+			audio_play_sound(snd_playerHealForReal, 0, false, 0.3);
+			healingMember.stamina -= 30;
+			taggedMember.hlth += taggedMember.hlthMax/2;
+			if (taggedMember.hlth > taggedMember.hlthMax)
+				taggedMember.hlth = taggedMember.hlthMax;
+		},
+		stopPairHeal: function() {
+			isHealing = false;
+			healingMemberInst.isHealing = false;
+			healingMemberInst.canLeaveStack--;
+			isInputting = false;
+			inputFramesCur = 0;
+		},
+		
+		// Drawing
 		DEBUG_drawSelfDefault: function(instI) { // OBSERVATION_PLAYER008: Debug self drawing function in here.
 			if (DEBUG_hitIFrames % 4 <= 1) draw_sprite_ext(
 				instI.sprite_index, 0, instI.x, instI.y,
@@ -1270,28 +1442,64 @@ global.gameplayManager = {
 		}*/
 	},
 	
+	/*
+	@INTERFACE_MANAGER
+	*/
 	interfaceManager: {
+		
+		createEvent: function() {
+			interfaceArr = [
+				HealthIFMonomanager,
+				PhysicsMonomanager
+			];
+		},
+		
+		interfaceArr: array_create(INTERFACE_AMOUNT, undefined),
 		deassignAllInterfaces: function(instI) {
 			if (PhysicsMonomanager.hasInterface(instI)) PhysicsMonomanager.deassignInterface(instI);
 			if (HealthIFMonomanager.hasInterface(instI)) HealthIFMonomanager.deassignInterface(instI);
 		},
 		healthInterfaceMonomanager: {
 			interfaceMap: ds_map_create(),
+			returnInstances: function() {
+				return ds_map_keys_to_array(interfaceMap);
+			},
 			assignInterface: function(instI, maxHlthI) {
 				var newInterface = construct(instI, maxHlthI);
 				ds_map_add(interfaceMap, instI.id, newInterface);
 				instI.ifHlth = newInterface;
 			},
+			assignInterface_noHealth: function(instI, altReceiveDamageFuncI) {
+				var newInterface = construct_noHealth(instI, altReceiveDamageFuncI);
+				ds_map_add(interfaceMap, instI.id, newInterface);
+				instI.ifHlth = newInterface;
+			},
 			deassignInterface: function(instI) { ds_map_delete(interfaceMap, instI.id); },
-			hasInterface: function(instI) { ds_map_exists(interfaceMap, instI.id); },
+			hasInterface: function(instI) { return ds_map_exists(interfaceMap, instI.id); },
 			construct: function(instI, maxHlthI) {
 				return {
 					instance: instI,
 					maxHlth: maxHlthI,
 					curHlth: maxHlthI,
+					isDead: false,
 					receiveDamageAppliesBase: true,
 					receiveDamageExtra: defaultReceiveDamageExtra,
 					onDeath: defaultOnDeath
+				}
+			},
+			constructExtraInfo_ignoreDmgEffects: function() {
+				return {
+					ignoreDmgEffects: true
+				}
+			},
+			constructExtraInfo_ignoreBurn: function() {
+				return {
+					ignoreBurn: true
+				}
+			},
+			constructExtraInfo_ignoreZap: function() {
+				return {
+					ignoreZap: true
 				}
 			},
 			#region Modified constructions
@@ -1300,6 +1508,7 @@ global.gameplayManager = {
 					instance: instI,
 					maxHlth: undefined,
 					curHlth: undefined,
+					isDead: false,
 					receiveDamageAppliesBase: false,
 					receiveDamageExtra: altReceiveDamageFuncI,
 					onDeath: defaultOnDeath
@@ -1308,22 +1517,55 @@ global.gameplayManager = {
 			#endregion
 			
 			// OBSERVATION_INTERFACE002: Will there be more default arguments for damage reception functions within the health interface?
-			interfaceReceiveDamage: function(instI, dmgI, extraInfoI = undefined) {
+			instReceiveDamage: function(instI, dmgI, extraInfoI = {}) {
 				var curIF = instI.ifHlth;
-				curIF.receiveDamageExtra(instI, dmgI, extraInfoI);
+				if (curIF.curHlth <= 0 || !instance_exists(instI)) return;
+				for (var i = 0; i < EFFECT_TYPE_AMOUNT; i++) {
+					var _effectStacks;
+					with (instI) {
+						_effectStacks = effectStacks;
+					}
+					if (_effectStacks[i] > 0 && EffectSubmanager.effectTypes[i].healthInterface != undefined) {
+						var _struct = EffectSubmanager.effectTypes[i].healthInterface.receiveDamageExtra(instI, dmgI, extraInfoI);
+						_struct ??= {
+							instI,
+							dmgI,
+							extraInfoI
+						};
+						instI = _struct.instI;
+						dmgI = _struct.dmgI;
+						extraInfoI = _struct.extraInfoI;
+						if (!instance_exists(instI)) return;
+					}
+				}
+				var _struct = curIF.receiveDamageExtra(instI, dmgI, extraInfoI);
+				_struct ??= {
+					instI,
+					dmgI,
+					extraInfoI
+				};
+				instI = _struct.instI;
+				dmgI = _struct.dmgI;
+				extraInfoI = _struct.extraInfoI;
 				if (curIF.receiveDamageAppliesBase) {
 					curIF.curHlth -= dmgI;
-					if (curIF.curHlth <= 0) {
+					if (curIF.curHlth <= 0 && !curIF.isDead) {
+						curIF.isDead = true;
 						curIF.onDeath(instI, dmgI, extraInfoI);
 					}
 				}
-				show_debug_message(instI);
+				return {
+					instI,
+					dmgI,
+					extraInfoI
+				}
 			},
 			defaultReceiveDamageExtra: function(instI, dmgI, extraInfoI) {},
 			defaultOnDeath: function(instI, dmgI, extraInfoI) {
 				instance_destroy(instI);
 			}
 		},
+		// @INTERFACE_MANAGER:PHYSICS @PHYSICS_INTERFACE
 		physicsMonomanager: {
 			interfaceMap: ds_map_create(),
 			assignInterface: function(instI, frictionI) {
@@ -1345,7 +1587,9 @@ global.gameplayManager = {
 					isFlyingStack: 0,
 					flyingStartX: undefined,
 					flyingStartY: undefined,
-					onFallEvent: defaultOnFallEvent
+					onFallEvent: defaultOnFallEvent,
+					onCollisionEvent: undefined,
+					appliesCollisionBase: true
 				}
 			},
 			// OBSERVATION_INTERFACE001: The instance interface management functions should refer to instances and not directly to their interfaces.
@@ -1362,6 +1606,12 @@ global.gameplayManager = {
 			},
 			setVSpeed: function(physicsI, spdI) {
 				physicsI.vSpd = spdI;
+			},
+			getSpeed: function(physicsI) {
+				return point_distance(0, 0, physicsI.hSpd, physicsI.vSpd);
+			},
+			getDirection: function(physicsI) {
+				return point_direction(0, 0, physicsI.hSpd, physicsI.vSpd);
 			},
 			addHSpeed: function(physicsI, spdAddI) {
 				physicsI.hSpd += spdAddI;
@@ -1416,7 +1666,9 @@ global.gameplayManager = {
 				var curSpd = point_distance(0, 0, physicsI.hSpd, physicsI.vSpd);
 				var curAngle = point_direction(0, 0, physicsI.hSpd, physicsI.vSpd);
 				
-				var curSpdToDir = dcos(curAngle-directionI)*curSpd;
+				directionI %= 360;
+				
+				var curSpdToDir = dcos(max(curAngle-directionI, 360-abs(curAngle-directionI)))*curSpd;
 				if (curSpdToDir < maxSpdI) {
 					if (curSpdToDir+spdAddI <= maxSpdI) {
 						physicsI.hSpd += dcos(directionI)*spdAddI;
@@ -1452,7 +1704,10 @@ global.gameplayManager = {
 						if (!curCollision.isActive) continue;
 						var curNotifiedInst = curCollision.notifiedInst;
 						var hasCollided = false;
+						var hCollision = 0;
+						var vCollision = 0;
 						if (_checkHoriCollision(curCollision, physicsI, false)) {
+							hCollision = sign(physicsI.hSpd);
 							physicsI.isColliding = true;
 							hasCollided = true;
 							if (curNotifiedInst != undefined) curNotifiedInst.collisionListener.onCollisionBeforeEvent(curCollision, curNotifiedInst, self);
@@ -1461,10 +1716,11 @@ global.gameplayManager = {
 								x += sign(physicsI.hSpd);
 							}
 							if (curNotifiedInst != undefined) curNotifiedInst.collisionListener.onCollisionAfterEvent(curCollision, curNotifiedInst, self);
-							physicsI.hSpd = 0;
+							if (physicsI.appliesCollisionBase) physicsI.hSpd = 0;
 						}
 			
 						if (_checkVertCollision(curCollision, physicsI, false)) {
+							vCollision = sign(physicsI.vSpd);
 							physicsI.isColliding = true;
 							if (!hasCollided && curNotifiedInst != undefined) curNotifiedInst.collisionListener.onCollisionBeforeEvent(curCollision, curNotifiedInst, self);
 							if (!instance_exists(curCollision)) continue;
@@ -1472,7 +1728,13 @@ global.gameplayManager = {
 								y += sign(physicsI.vSpd);
 							}
 							if (!hasCollided && curNotifiedInst != undefined) curNotifiedInst.collisionListener.onCollisionAfterEvent(curCollision, curNotifiedInst, self);
-							physicsI.vSpd = 0;
+							if (physicsI.appliesCollisionBase) physicsI.vSpd = 0;
+						}
+						
+						if (hCollision != 0 || vCollision != 0) {
+							if (physicsI.onCollisionEvent != undefined) {
+								physicsI.onCollisionEvent(hCollision, vCollision);
+							}
 						}
 					}
 				}
@@ -1509,9 +1771,16 @@ global.gameplayManager = {
 		}
 	},
 	
+	/*
+	@ENTITY_MANAGER
+	*/
 	entityManager: {
 		entityTypes: {},
 		initializeEntityTypes: function() {
+			
+			/*
+			@ENTITY_TYPES
+			*/
 			var createEntityType = function(nameI, tagsI, defaultObjI, defaultLayerI, constructIntantiationInfoFuncI = undefined) {
 				if (!object_is_ancestor(defaultObjI, pObj_entityParent))
 					show_error("Entity type "+nameI+" attempted to be initialized with object "+string(defaultObjI)+". Only objects inheriting the parent object "+string(pObj_entityParent)+" can serve as default objects for entities!", true);
@@ -1525,7 +1794,7 @@ global.gameplayManager = {
 					extraInstantiateFunc: undefined,
 					constructIntantiationInfo: constructIntantiationInfoFuncI,
 					constructMapInfoExtra: defaultConstructMapInfoExtraFunc,
-					isEnemy: false, // OBSERVATION_ENTITY001: Instead of having these booleans in the entity type creation temp function, you should use a function to tell that apart.
+					isEnemy: false,
 					isTriggerable: false,
 					triggerFunction: undefined
 				}
@@ -1543,6 +1812,13 @@ global.gameplayManager = {
 						obj_playerChaincutter,
 						QUARTER_LAYER.instances
 					);
+					entityTypes.projectile_chaincutterFire = createEntityType(
+						"Chaincutter Fire Projectile",
+						[ENTITY_TAG.projectile],
+						obj_chaincutterFireProj,
+						QUARTER_LAYER.instances
+					);
+					
 					entityTypes.member_archer = createEntityType(
 						"Member Archer",
 						[ENTITY_TAG.partyMember],
@@ -1556,19 +1832,30 @@ global.gameplayManager = {
 						QUARTER_LAYER.instances
 					);
 			
+					entityTypes.member_cryomancer = createEntityType(
+						"Member Cryomancer",
+						[ENTITY_TAG.partyMember],
+						obj_playerCryomancer,
+						QUARTER_LAYER.instances
+					);
+			
 				#endregion
 			
 			#endregion
 			
 			#region Enemies
 			
+				/*
+				@ENTITY_TYPES:ENEMY
+				*/
+				
 				entityTypes.enemy_bear = createEntityType(
 					"Enemy Bear",
 					[ENTITY_TAG.enemy],
 					obj_enemyBear,
 					QUARTER_LAYER.instances
 				);
-				EnemySubmanager.typeImplementEnemy(entityTypes.enemy_bear, 8);
+				EnemySubmanager.entityTypeAppendEnemy(entityTypes.enemy_bear, 12);
 			
 				entityTypes.enemy_mage = createEntityType(
 					"Enemy Mage",
@@ -1576,13 +1863,49 @@ global.gameplayManager = {
 					obj_enemyMage,
 					QUARTER_LAYER.instances
 				);
-				EnemySubmanager.typeImplementEnemy(entityTypes.enemy_mage, 6);
+				EnemySubmanager.entityTypeAppendEnemy(entityTypes.enemy_mage, 8);
 				entityTypes.projectile_mageProjectile = createEntityType(
 					"Projectile Mage",
 					[ENTITY_TAG.projectile],
 					obj_mageProjectile,
 					QUARTER_LAYER.instances
 				);
+			
+				entityTypes.enemy_sentinel= createEntityType(
+					"Enemy Sentinel",
+					[ENTITY_TAG.enemy],
+					obj_enemySentinel,
+					QUARTER_LAYER.instances
+				);
+				EnemySubmanager.entityTypeAppendEnemy(entityTypes.enemy_sentinel, 20);
+				entityTypes.projectile_sentinelProjectile = createEntityType(
+					"Projectile Sentinel",
+					[ENTITY_TAG.projectile],
+					obj_sentinelProjectile,
+					QUARTER_LAYER.instances
+				);
+			
+				entityTypes.enemy_triangle = createEntityType(
+					"Enemy Triangle",
+					[ENTITY_TAG.enemy],
+					obj_enemyTriangle,
+					QUARTER_LAYER.instances
+				);
+				EnemySubmanager.entityTypeAppendEnemy(entityTypes.enemy_triangle, 6);
+				entityTypes.projectile_triangleProjectile = createEntityType(
+					"Projectile Triangle",
+					[ENTITY_TAG.projectile],
+					obj_triangleProjectile,
+					QUARTER_LAYER.instances
+				);
+			
+				entityTypes.enemy_tower = createEntityType(
+					"Enemy Tower",
+					[ENTITY_TAG.enemy],
+					obj_enemyTower,
+					QUARTER_LAYER.instances
+				);
+				EnemySubmanager.entityTypeAppendEnemy(entityTypes.enemy_tower, 15);
 				
 				#region Misc. (but more fit in here, than in props)
 				
@@ -1684,11 +2007,17 @@ global.gameplayManager = {
 			
 		},
 		
-		
 		instantiateEntity: function(typeI, xI, yI, structI = {}, instantiateInfoI = {}, blueprintI = undefined) {
+			structI.effectResistance = array_create(EFFECT_TYPE_AMOUNT, 0);
+			structI.effectMultiplier = array_create(EFFECT_TYPE_AMOUNT, 1.0);
+			structI.effectStacks = array_create(EFFECT_TYPE_AMOUNT, 0);
+			structI.effectDurations = array_create(EFFECT_TYPE_AMOUNT, -1);
+			structI.effectExtraInfo = array_create(EFFECT_TYPE_AMOUNT, {});
+			structI.effectInfo = array_create(EFFECT_TYPE_AMOUNT, {});
+			structI.blueprint = blueprintI;
+			structI.entityType = typeI;
+			structI.isTrashed = false;
 			var newInst = typeI.instantiate(typeI, xI, yI, structI, instantiateInfoI);
-			newInst.blueprint = blueprintI;
-			newInst.entityType = typeI;
 			var curTags = typeI.tags;
 			for (var i = 0; i < array_length(curTags); i++) {
 				ds_map_add(tagMapArr[curTags[i]], newInst.id, undefined);
@@ -1697,14 +2026,17 @@ global.gameplayManager = {
 		},
 		defaultInstantiateFunc: function(typeI, xI, yI, structI, instantiateInfoI) {
 			var newInst = instance_create_layer(xI, yI, QuarterManager.layers[typeI.defaultLayer], typeI.defaultObj, structI);
-			if (typeI.extraInstantiateFunc != undefined) // OBSERVATION_ENTITY007: Are extra instantation functions necessary? You can just, y'know, use the object's creation function.
+			if (typeI.extraInstantiateFunc != undefined)
 				typeI.extraInstantiateFunc(xI, yI, structI, instantiateInfoI);
 			return newInst;
 		},
 		defaultConstructMapInfoExtraFunc: function(idI, typeI, xI, yI, structI, extraInfoI) {
 			return {};
 		},
-		entityBaseDestroyEvent: function(instI) {
+		destroyEntity: function(instI) {
+			instI.isTrashed = true;
+		},
+		entityBaseCleanUpEvent: function(instI) {
 			var curTags = instI.entityType.tags;
 			for (var i = 0; i < array_length(curTags); i++) {
 				ds_map_delete(tagMapArr[curTags[i]], instI.id);
@@ -1712,12 +2044,97 @@ global.gameplayManager = {
 			InterfaceManager.deassignAllInterfaces(instI);
 		},
 		
+		entityTypeHasTag: function(entityTypeI, tagI) {
+			return array_contains(entityTypeI.tags, tagI);
+		},
+		entityHasTag: function(entityI, tagI) {
+			return entityTypeHasTag(entityI.type, tagI);
+		},
+		instEntityHasTag: function(instI, tagI) {
+			return entityTypeHasTag(instI.entityType, tagI);
+		},
+		
 		createEvent: function() {
+			function EntitySample() constructor {
+				_entityTags = [];
+				_noEntityTags = [];
+				_entityTypes = [];
+				_interfaces = [];
+				entityTags = function() {
+					for (var i = 0; i < argument_count; i++) {
+						array_push(_entityTags, argument[i]);
+					}
+					return self;
+				}
+				noEntityTags = function() {
+					for (var i = 0; i < argument_count; i++) {
+						array_push(_noEntityTags, argument[i]);
+					}
+					return self;
+				}
+				interfaces = function() {
+					for (var i = 0; i < argument_count; i++) {
+						array_push(_interfaces, argument[i]);
+					}
+					return self;
+				}
+				includesEntityType = function(entityTypeI) { // Doesn't count interfaces
+					for (var i = 0; i < array_length(_noEntityTags); i++) {
+						if (entityTypeHasTag(entityTypeI, _noEntityTags[i]))
+							return false;
+					}
+					
+					for (var i = 0; i < array_length(_entityTags); i++) {
+						if (entityTypeHasTag(entityTypeI, _entityTags[i]))
+							return true;
+					}
+					for (var i = 0; i < array_length(_entityTypes); i++) {
+						if (entityTypeI == _entityTypes[i])
+							return true;
+					}
+					return false;
+				}
+				includesInst = function(instI) {
+					var curEntityType = instI.entityType;
+					for (var i = 0; i < array_length(_noEntityTags); i++) {
+						if (EntityManager.entityTypeHasTag(curEntityType, _noEntityTags[i]))
+							return false;
+					}
+					
+					for (var i = 0; i < array_length(_entityTags); i++) {
+						if (EntityManager.entityTypeHasTag(curEntityType, _entityTags[i]))
+							return true;
+					}
+					for (var i = 0; i < array_length(_entityTypes); i++) {
+						if (curEntityType == _entityTypes[i])
+							return true;
+					}
+					for (var i = 0; i < INTERFACE_AMOUNT; i++) {
+						if (INTERFACE_ARR[i].hasInterface(instI))
+							return true;
+					}
+					return false;
+				}
+			}
 			initializeEntityTypes();
 			enemySubmanager.createEvent();
+			effectSubmanager.createEvent();
 		},
 		gameplayStartEvent: function() {
 			initializeTagMaps();
+		},
+		preDrawEvent: function() {
+			
+			for (var i = 0; i < instance_number(pObj_entityParent); i++) {
+				var curInst = instance_find(pObj_entityParent, i++);
+				if (curInst.isTrashed) {
+					instance_destroy(curInst);
+					entityBaseCleanUpEvent(curInst);
+					if (curInst.blueprint != undefined) {
+						curInst.blueprint.mapInfo.wasDestroyed = true;
+					}
+				}
+			}
 		},
 		
 		tagMapArr: array_create(10),
@@ -1725,6 +2142,86 @@ global.gameplayManager = {
 			tagMapArr[ENTITY_TAG.enemy] = ds_map_create();
 			tagMapArr[ENTITY_TAG.prop] = ds_map_create();
 			tagMapArr[ENTITY_TAG.partyMember] = ds_map_create();
+		},
+		
+		constructInstTargetList: function(entityTagsI, entityTypesI, interfaceMapsI, objectIndexesI) {
+			return {
+				entityTags: entityTagsI ?? [],
+				entityTypes: entityTypesI ?? [],
+				interfaceMaps: interfaceMapsI ?? [],
+				objectIndexes: objectIndexesI ?? [],
+				deletedMap: ds_map_create()
+			}
+		},
+		cleanupInstTargetList: function(targetListI) {
+			ds_map_destroy(targetListI.deletedMap);
+		},
+		instTargetListForeach: function(targetListI, functionI, extraInfoI = {}) {
+			var traversedMap = ds_map_create();
+			for (var i = 0; i < array_length(targetListI.entityTags); i++) {
+				var curTag = targetListI.entityTags[i];
+				var curMapKeys = ds_map_keys_to_array(tagMapArr[curTag]);
+				for (var j = 0; j < array_length(curMapKeys); j++) {
+					var curInst = curMapKeys[j];
+					if (!instance_exists(curInst) ||
+						ds_map_exists(traversedMap, curInst.id) || 
+						ds_map_exists(targetListI.deletedMap, curInst.id)) 
+						continue;
+					
+					curInst._targetListRemoved = false;
+					functionI(curInst, extraInfoI);
+					if (!instance_exists(curInst)) continue;
+					if (curInst._targetListRemoved) {
+						ds_map_add(targetListI.deletedMap, curInst.id, pointer_null);
+					}
+					ds_map_add(traversedMap, curInst.id, pointer_null);
+				}
+			}
+			for (var i = 0; i < array_length(targetListI.interfaceMaps); i++) {
+				var curInterfaceMap = targetListI.interfaceMaps[i];
+				var curMapKeys = ds_map_keys_to_array(curInterfaceMap);
+				for (var j = 0; j < ds_map_size(curInterfaceMap); j++) {
+					
+					var curInst = curInterfaceMap[?curMapKeys[j]].instance;
+					if (!instance_exists(curInst) ||
+						ds_map_exists(traversedMap, curInst.id) || 
+						ds_map_exists(targetListI.deletedMap, curInst.id)) 
+						continue;
+					
+					curInst._targetListRemoved = false;
+					functionI(curInst, extraInfoI);
+					if (!instance_exists(curInst)) continue;
+					if (curInst._targetListRemoved) {
+						ds_map_add(targetListI.deletedMap, curInst.id, pointer_null);
+					}
+					ds_map_add(traversedMap, curInst.id, pointer_null);
+				}
+			}
+			for (var i = 0; i < array_length(targetListI.objectIndexes); i++) {
+				var curObject = targetListI.objectIndexes[i];
+				for (var j = 0; j < instance_number(curObject); j++) {
+					
+					var curInst = instance_find(curObject, j);
+					if (!instance_exists(curInst) ||
+						ds_map_exists(traversedMap, curInst.id) || 
+						ds_map_exists(targetListI.deletedMap, curInst.id)) 
+						continue;
+					
+					curInst._targetListRemoved = false;
+					functionI(curInst, extraInfoI);
+					if (!instance_exists(curInst)) continue;
+					if (curInst._targetListRemoved) {
+						ds_map_add(targetListI.deletedMap, curInst.id, pointer_null);
+					}
+					ds_map_add(traversedMap, curInst.id, pointer_null);
+				}
+			}
+			ds_map_destroy(traversedMap);
+		},
+		instTargetListRemove: function(instI) {
+			with (instI) {
+				_targetListRemoved = true;
+			}
 		},
 		
 		#region Blueprint
@@ -1772,7 +2269,6 @@ global.gameplayManager = {
 		},
 		
 		hlg_addEntityBlueprint: function(idI, typeI, xI, yI, structI, extraInfoI = undefined) {
-			// OBSERVATION_BLUEPRINT001: What is going to be the extra information contained in the entity blueprint?
 			extraInfoI ??= constructEntityExtraInfo_empty();
 			var newEntity = {
 				id: idI,
@@ -1791,6 +2287,192 @@ global.gameplayManager = {
 		
 		#endregion
 		
+		/*
+		@EFFECT_SUBMANAGER
+		*/
+		effectSubmanager: {
+			effectTypes: array_create(EFFECT_TYPE_AMOUNT, undefined),
+			createEvent: function() {
+				initializeTypes();
+			},
+			stepEffect: function(instI, effectI) {
+				var curEffectType = effectTypes[effectI];
+				curEffectType.stepEvent(instI);
+				if (curEffectType.hasDuration) {
+					instI.effectDurations[effectI]--;
+					if (instI.effectDurations[effectI] == 0) {
+						EffectSubmanager.clearEffectStacks(effectI, instI);
+					}
+				}
+			},
+			drawEffect: function(instI, effectI) {
+				var curEffectType = effectTypes[effectI];
+				curEffectType.drawEvent(instI);
+			},
+			initializeTypes: function() {
+				var constructType = function(nameI, hasDurationI, entitySampleI) {
+					return {
+						name: nameI,
+						hasDuration: hasDurationI,
+						entitySample: entitySampleI,
+						effectStartEvent: function() {},
+						effectEndEvent: function() {},
+						stepEvent: function() {},
+						drawEvent: function() {},
+						healthInterface: undefined
+					}
+				}
+				var appendHealthInterface = function(typeI) {
+					typeI.healthInterface = {
+						receiveDamageExtra: function(instI, dmgI, extraInfoI) {}
+					}
+				}
+				
+				#region Stun
+					effectTypes[EFFECT_TYPE.stun] = constructType(
+						"Stun", false,
+						new EntityManager.EntitySample().entityTags(ENTITY_TAG.enemy, ENTITY_TAG.partyMember)
+					);
+					effectTypes[EFFECT_TYPE.stun].effectStartEvent = function(instI) {
+						instI.isStunned = true;
+						instI.notifyStunStart();
+					}
+					effectTypes[EFFECT_TYPE.stun].effectEndEvent = function(instI) {
+						instI.isStunned = false;
+						instI.notifyStunEnd();
+					}
+					effectTypes[EFFECT_TYPE.stun].stepEvent = function(instI) {
+						EffectSubmanager.subtractEffectStacks(EFFECT_TYPE.stun, instI, 1);
+					}
+					effectTypes[EFFECT_TYPE.stun].drawEvent = function(instI) {
+						draw_sprite(spr_stunned, 0, instI.x, instI.y);
+					}
+				#endregion
+				
+				#region Burn
+					effectTypes[EFFECT_TYPE.burn] = constructType(
+						"Burn", false,
+						new EntityManager.EntitySample().interfaces(HealthInterface).noEntityTags(ENTITY_TAG.partyMember)
+					);
+					effectTypes[EFFECT_TYPE.burn].effectStartEvent = function(instI) {
+						with (instI) {
+							effectInfo[EFFECT_TYPE.burn] = {
+								stackFrames: 25,
+								stackFramesCur: 0
+							}
+						}
+					}
+					effectTypes[EFFECT_TYPE.burn].stepEvent = function(instI) {
+						with (instI) {
+							effectInfo[EFFECT_TYPE.burn].stackFramesCur++;
+							if (effectInfo[EFFECT_TYPE.burn].stackFramesCur == effectInfo[EFFECT_TYPE.burn].stackFrames) {
+								effectInfo[EFFECT_TYPE.burn].stackFramesCur = 0;
+								audio_play_sound_at(snd_enemyHit, 0, 0, 0, 100, 0, 1, false, 0, 0.3, 0, 1.4+random(0.3));
+								EffectSubmanager.subtractEffectStacks(EFFECT_TYPE.burn, instI, 1);
+								HealthIFMonomanager.instReceiveDamage(
+									instI, DMG_GRADUAL,
+									HealthIFMonomanager.constructExtraInfo_ignoreDmgEffects()
+								);
+							}
+						}
+					}
+					effectTypes[EFFECT_TYPE.burn].drawEvent = function(instI) {
+						draw_sprite(spr_enemyFire, 0, instI.x, instI.y);
+					}
+					appendHealthInterface(effectTypes[EFFECT_TYPE.burn]);
+					effectTypes[EFFECT_TYPE.burn].healthInterface.receiveDamageExtra = function(instI, dmgI, extraInfoI) {
+						if (struct_exists(extraInfoI, "ignoreDmgEffects")) return;
+						with (instI) {
+							effectInfo[EFFECT_TYPE.burn].stackFramesCur = 0;
+							EffectSubmanager.subtractEffectStacks(EFFECT_TYPE.burn, instI, dmgI);
+							HealthIFMonomanager.instReceiveDamage(
+								instI, dmgI*DMG_HIT,
+								HealthIFMonomanager.constructExtraInfo_ignoreDmgEffects()
+							);
+						}
+					}
+				#endregion
+				
+				#region
+					effectTypes[EFFECT_TYPE.zap] = constructType(
+						"zap", true,
+						new EntityManager.EntitySample().interfaces(HealthInterface).noEntityTags(ENTITY_TAG.partyMember)
+					);
+					effectTypes[EFFECT_TYPE.zap].drawEvent = function(instI) {
+						draw_sprite(spr_enemyElectrified, irandom(3), instI.x, instI.y);
+					}
+					appendHealthInterface(effectTypes[EFFECT_TYPE.zap]);
+					effectTypes[EFFECT_TYPE.zap].healthInterface.receiveDamageExtra = function(instI, dmgI, extraInfoI) {
+						if (struct_exists(extraInfoI, "ignoreDmgEffects")) return;
+						with (instI) {
+							var hlthIFInsts = ds_map_keys_to_array(HealthIFMonomanager.interfaceMap);
+							for (var i = 0; i < array_length(hlthIFInsts); i++) {
+								var curEnemy = hlthIFInsts[i];
+								if (!instance_exists(curEnemy)) continue;
+								if (
+									curEnemy.id != id &&
+									curEnemy.effectStacks[EFFECT_TYPE.zap] != 0
+								) {
+									HealthIFMonomanager.instReceiveDamage(
+										curEnemy, dmgI/10*curEnemy.effectStacks[EFFECT_TYPE.zap],
+										HealthIFMonomanager.constructExtraInfo_ignoreDmgEffects()
+									);
+								}
+							}
+						}
+					}
+				#endregion
+				
+			},
+			
+			setEffectStack: function(effectI, instI, stacksI, extraInfoI = undefined) {
+				var curEffectType = effectTypes[effectI];
+				
+				if (instI.effectStacks[effectI] == 0 && stacksI != 0) {
+					curEffectType.effectStartEvent(instI);
+					if (extraInfoI != undefined)
+						instI.effectExtraInfo[effectI] = extraInfoI;
+				} else if (instI.effectStacks[effectI] != 0 && stacksI <= 0)
+					curEffectType.effectEndEvent(instI);
+				
+				instI.effectStacks[effectI] = max(0, stacksI);
+				
+			},
+			
+			addEffectStacks: function(effectI, instI, stacksI, durationI = undefined, extraInfoI = {}) {
+				if (!instance_exists(instI)) return;
+				var curEffectType = effectTypes[effectI];
+				stacksI -= instI.effectResistance[effectI];
+				if (stacksI <= 0) return;
+				stacksI *= instI.effectMultiplier[effectI];
+				
+				setEffectStack(effectI, instI, instI.effectStacks[effectI]+stacksI, extraInfoI);
+				if (durationI != undefined) instI.effectDurations[effectI] = max(durationI, instI.effectDurations[effectI]);
+			},
+			riseEffect: function(effectI, instI, stacksI, durationI = undefined, extraInfoI = {}) { // It doesn't add stacks if it's bigger than the maximum.
+				if (!instance_exists(instI)) return;
+				var curEffectType = effectTypes[effectI]
+				stacksI -= instI.effectResistance[effectI];
+				if (stacksI <= 0) return;
+				stacksI *= instI.effectMultiplier[effectI];
+				
+				setEffectStack(effectI, instI, max(instI.effectStacks[effectI], stacksI), extraInfoI);
+				if (durationI != undefined) instI.effectDurations[effectI] = max(durationI, instI.effectDurations[effectI]);
+			},
+			subtractEffectStacks: function(effectI, instI, stacksI) {
+				if (!instance_exists(instI)) return;
+				setEffectStack(effectI, instI, instI.effectStacks[effectI]-stacksI);
+			},
+			clearEffectStacks: function(effectI, instI) {
+				if (!instance_exists(instI)) return;
+				setEffectStack(effectI, instI, 0);
+			}
+			
+		},
+		
+		/*
+		@ENEMY_SUBMANAGER
+		*/
 		enemySubmanager: {
 			
 			hordeSubmanager: {
@@ -1803,11 +2485,13 @@ global.gameplayManager = {
 				activeHorde: undefined,
 				activeWaveCurIndex: 0,
 				curRemainingEnemies: 0,
+				DEBUG_startingWave: 0,
 				startHorde: function(hordeIDI) {
 					isHordeActive = true;
 					activeHordeID = hordeIDI;
 					activeHorde = QuarterManager.getCurrentQuarter().blueprint.hordeArr[hordeIDI];
 					activeWaveCurIndex = 0;
+					activeWaveCurIndex = DEBUG_startingWave;
 					
 					if (activeHorde.detectorStartID != undefined)
 						EventManager.detectorFire(CURRENT_QBLUEPRINT.event.detectors[activeHorde.detectorStartID]);
@@ -1931,13 +2615,14 @@ global.gameplayManager = {
 				hordeSubmanager.constructQuarterBlueprintInfo(blueprintI);
 			},
 			
-			typeImplementEnemy: function(typeI, hlthI) {
+			entityTypeAppendEnemy: function(typeI, hlthI) {
 				typeI.isEnemy = true;
 				typeI.baseMaxHlth = hlthI;
 				typeI.onDefeat = onDefeatDefaultFunc;
 			},
 			
 			ifHlthOnDeathDefaultFunc: function(instI) {
+				show_debug_message("KILLED "+string(delta_time));
 				defeatEnemy(instI);
 			},
 			onDefeatDefaultFunc: function(instI) {
@@ -1957,66 +2642,19 @@ global.gameplayManager = {
 				}
 			},
 			
-			
 			// OBSERVATION_ENEMY001: You should both mitigate the enemy damaging functions to the health interface and organize them to not fucking suck.
 			// OBSERVATION_ENTITY004: You should refactor how buffs are applied to enemies.
-			damageEnemy: function(enemyI, dmgI) {
-				if (!instance_exists(enemyI)) return;
-				audio_play_sound_at(snd_enemyHit, 0, 0, 0, 100, 0, 1, false, 0, 0.3, 0, 0.8+random(0.3));
-				HealthIFMonomanager.interfaceReceiveDamage(enemyI, dmgI);
-				if (!instance_exists(enemyI)) return;
-				enemyI.electricityDebuff.notifyDamage(dmgI);
-				enemyI.fireDebuff.notifyDamage(dmgI);
-			},
-			damageEnemyElectric: function(enemyI, dmgI) {
-				if (!instance_exists(enemyI)) return;
-				audio_play_sound_at(snd_enemyHit, 0, 0, 0, 100, 0, 1, false, 0, 0.3, 0, 1.4+random(0.3));
-				enemyI.hlth -= dmgI/10*enemyI.electricityDebuff.curStacks;
-				if (enemyI.hlth <= 0) {
-					instance_destroy(enemyI);
+			enemyDmgExtraInfo: {
+				construct: function() {
+					return {
+						
+					}
 				}
 			},
-			damageEnemyFire: function(enemyI, dmgI) {
+			damageEnemy: function(enemyI, dmgI, extraInfoI = {}) {
 				if (!instance_exists(enemyI)) return;
-				audio_play_sound_at(snd_enemyHit, 0, 0, 0, 100, 0, 1, false, 0, 0.3, 0, 1.4+random(0.3));
-				enemyI.hlth -= dmgI;
-				if (enemyI.hlth <= 0) {
-					instance_destroy(enemyI);
-				}
-			},
-			stunEnemyTemporary: function(enemyI, stunFramesI, ignoreInvincibilityI = false) {
-				if (!instance_exists(enemyI) || (enemyI.stun.canBeStunnedStack != 0 && !ignoreInvincibilityI)) return;
-				enemyI.notifyStunApply();
-				enemyI.stun.framesCur = stunFramesI;
-				if (!enemyI.stun.isStunnedTemporary) {
-					enemyI.stun.isStunnedStack++;
-					enemyI.stun.isStunnedTemporary = true;
-					enemyI.notifyStunStart();
-				}
-			},
-			stunEnemy: function(enemyI, ignoreInvincibilityI) {
-				if (!instance_exists(enemyI) || (enemyI.stun.canBeStunnedStack != 0 && !ignoreInvincibilityI)) return;
-				enemyI.notifyStunApply();
-				if (enemyI.stun.isStunnedStack == 0) {
-					enemyI.notifyStunStart();
-				}
-				enemyI.stun.isStunnedStack++;
-			},
-			removeStunStack: function(enemyI) {
-				if (!instance_exists(enemyI)) return;
-				enemyI.stun.isStunnedStack--;
-				show_debug_message(enemyI.stun.isStunnedStack);
-				if (enemyI.stun.isStunnedStack == 0) enemyI.notifyStunEnd();
-			},
-			applyElectricity: function(enemyI, stacksI) {
-				if (!instance_exists(enemyI)) return;
-				enemyI.electricityDebuff.curStacks += stacksI;
-				enemyI.electricityDebuff.isActive = true;
-			},
-			applyFire: function(enemyI, stacksI) {
-				if (!instance_exists(enemyI)) return;
-				enemyI.fireDebuff.curStacks += stacksI;
-				enemyI.fireDebuff.isActive = true;
+				audio_play_sound_at(snd_enemyHit, 0, 0, 0, 100, 0, 1, false, 0, 0.2, 0, 0.8+random(0.3));
+				HealthIFMonomanager.instReceiveDamage(enemyI, dmgI, extraInfoI);
 			}
 		}
 	},
@@ -2033,16 +2671,16 @@ global.gameplayManager = {
 					hitFramesCur: undefined,
 					hitBox: undefined,
 					direction: undefined,
-					targetMap: undefined, // OBSERVATION_ACTIONOBJECT004: Instead of having a target map, slash action objects should access maps of interfaces and similar stuff.
+					targetList: undefined,
 					hitFunction: undefined,
-					startDefault: function(hitFramesI, hitBoxI, directionI, targetMapI, hitFunctionI) {
+					startDefault: function(hitFramesI, hitBoxI, directionI, targetListI, hitFunctionI) {
 						if (canBeDoneStack == 0) {
 							isBeingDone = true;
 							hitFrames = hitFramesI;
 							hitFramesCur = 0;
 							hitBox = hitBoxI;
 							direction = directionI;
-							targetMap = targetMapI;
+							targetList = targetListI;
 							hitFunction = hitFunctionI;
 							curSlashInst = instance_create_layer( // OBSERVATION_ACTIONOBJECT005: The slash action object's collision should be detected not with an instance, but with computation geometry.
 								_p.x, _p.y,
@@ -2063,19 +2701,24 @@ global.gameplayManager = {
 				}
 			},
 			step: function(slashI) {
+				var _foreach = function(instI, extraInfoI) {
+					with (extraInfoI.instance) {
+						if (place_meeting(x, y, instI)) {
+							extraInfoI.slash.hitFunction(instI);
+							EntityManager.instTargetListRemove(instI);
+						}
+					}
+				}
 				with (slashI) {
 					if (isBeingDone) {
 						curSlashInst.x = slashI._p.x;
 						curSlashInst.y = slashI._p.y;
 						with (curSlashInst) {
 							image_angle = direction;
-							var curTargetArr = ds_map_keys_to_array(slashI.targetMap);
-							for (var i = 0; i < array_length(curTargetArr); i++) {
-								if (place_meeting(x, y, curTargetArr[i])) {
-									slashI.hitFunction(curTargetArr[i]);
-									ds_map_delete(slashI.targetMap, curTargetArr[i]);
-								}
-							}
+							EntityManager.instTargetListForeach(slashI.targetList, _foreach, {
+								slash: slashI,
+								instance: id
+							});
 						}
 						hitFramesCur++;
 						if (hitFramesCur == hitFrames) stop();
@@ -2086,7 +2729,7 @@ global.gameplayManager = {
 				with (slashI) {
 					isBeingDone = false;
 					_p.notifySlashStop(); // OBSERVATION_ACTIONOBJECT002: Differentiate between default stops and interruption stop.
-					ds_map_destroy(targetMap);
+					EntityManager.cleanupInstTargetList(targetList);
 					instance_destroy(curSlashInst);
 				}
 			}
@@ -2136,17 +2779,14 @@ global.gameplayManager = {
 				);
 			}
 			
-			var DEBUG_partySprites = [ // OBSERVATION_HUD001: The logo sprite for each member should be within the member type's class.
-				spr_playerChaincutterLogo,
-				spr_playerArcherLogo
-			];
+			var curMember = PartyManager.taggedMember;
 			
 			draw_set_alpha(0.5);
 			draw_set_colour(c_black);
 			draw_rectangle(10, 10, 10+68-1, 10+48-1, false);
 			draw_set_alpha(1.0);
 			draw_sprite_ext(
-				DEBUG_partySprites[PartyManager.taggedMemberPartyIndex], 0,
+				curMember.logoSpr, 0,
 				10, 10,
 				2.0, 2.0, 0, c_white, 1.0
 			);
@@ -2154,12 +2794,13 @@ global.gameplayManager = {
 			DEBUG_drawBar(90, 34, 150, 15, c_orange, PartyManager.taggedMember.stamina/PartyManager.taggedMember.staminaMax);
 			
 			var curIndex = 0;
-			for (var i = 0; i < PartyManager.curPartySize; i++) {
-				if (i != PartyManager.taggedMemberPartyIndex) {
+			for (var i = PartyManager.taggedMemberIndex+1; (i % PartyManager.curPartySize) != PartyManager.taggedMemberIndex; i++) {
+				if (i == PartyManager.curPartySize) i = 0;
+				if (i != PartyManager.taggedMemberIndex) {
 					var curMemberItem = PartyManager.curParty[i];
 					var curX = 260+curIndex*120;
 				
-					draw_sprite(DEBUG_partySprites[i], 0, curX, 10);
+					draw_sprite(curMemberItem.logoSpr, 0, curX, 10);
 					DEBUG_drawBar(curX+36, 10, 54, 8, c_green, curMemberItem.hlth/curMemberItem.hlthMax);
 					DEBUG_drawBar(curX+36, 24, 54, 8, c_orange, curMemberItem.stamina/curMemberItem.staminaMax);
 					curIndex++;

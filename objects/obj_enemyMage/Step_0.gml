@@ -8,5 +8,3 @@ aiManager.step();
 
 PhysicsMonomanager.applyCollision(ifPhysics);
 PhysicsMonomanager.applySpeed(ifPhysics);
-
-stun.step();

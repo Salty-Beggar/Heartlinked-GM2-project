@@ -13,10 +13,7 @@
     "name":"Archer",
     "path":"folders/Objects/Entities/Players/Archer.yy",
   },
-  "parentObjectId":{
-    "name":"pObj_entityParent",
-    "path":"objects/pObj_entityParent/pObj_entityParent.yy",
-  },
+  "parentObjectId":null,
   "persistent":false,
   "physicsAngularDamping":0.1,
   "physicsDensity":0.5,

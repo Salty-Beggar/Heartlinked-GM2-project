@@ -3,12 +3,10 @@
 
 event_inherited();
 
-initialize(ENEMY_TYPE.sentinel); // OBSERVATION_ENEMY002.
-
 PhysicsMonomanager.assignInterface(self, DEFAULT_FRICTION);
 ifPhysics.knockbackMultiplier = 0.5;
 
-stun.canBeStunnedStack++; // OBSERVATION_ENEMY003: Replace this line with stun resistance.
+effectResistance[EFFECT_TYPE.stun] = 2*STUN_UNIT;
 
 aiManager = {
 	_p: other,
@@ -59,7 +57,7 @@ aiManager = {
 	
 	step: function() {
 		chargeAnimation.step();
-		if (lungeCooldownCur > 0 && _p.stun.isStunnedStack == 0) lungeCooldownCur--;
+		if (lungeCooldownCur > 0 && !_p.isStunned) lungeCooldownCur--;
 		if (lungeCooldownCur == chargeFrames) {
 			canMoveStack++;
 			chargeAnimation.start();
@@ -98,10 +96,14 @@ shooting = {
 		var projAmount = amount;
 		for (var i = 0; i < projAmount; i++) {
 			var curAngle = 360/projAmount*i;
-			var newProj = instance_create_layer(_p.x, _p.y, "Instances", obj_sentinelProjectile, {
-				dir: curAngle,
-				dmg: self.dmg
-			});
+			var newProj = EntityManager.instantiateEntity(
+				ENTITY_TYPE.projectile_sentinelProjectile,
+				_p.x, _p.y,
+				{
+					dir: curAngle,
+					dmg: self.dmg
+				}
+			);
 		}
 	}
 }
