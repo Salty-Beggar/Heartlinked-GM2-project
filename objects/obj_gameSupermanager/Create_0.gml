@@ -337,6 +337,8 @@ InputManager.initializeInputCommands();
 				#macro HORDE_LAYER_HORDEID_DIGITS 2
 				#macro HORDE_LAYER_WAVEID_DIGITS 2
 	#macro ActionObjectManager global.gameplayManager.actionAssetSubmanager
+		// Rail
+			#macro DEFAULT_RAIL_CHUNK_SIZE 64
 	#macro HUDManager global.gameplayManager.hudManager
 	#macro CollisionManager global.gameplayManager.collisionManager
 	#macro EventManager global.gameplayManager.eventManager
@@ -1906,6 +1908,14 @@ global.gameplayManager = {
 					QUARTER_LAYER.instances
 				);
 				EnemySubmanager.entityTypeAppendEnemy(entityTypes.enemy_tower, 15);
+			
+				entityTypes.enemy_amalgam = createEntityType(
+					"Enemy Amalgam",
+					[ENTITY_TAG.enemy],
+					obj_enemyAmalgam,
+					QUARTER_LAYER.instances
+				);
+				EnemySubmanager.entityTypeAppendEnemy(entityTypes.enemy_amalgam, 20);
 				
 				#region Misc. (but more fit in here, than in props)
 				
@@ -2102,15 +2112,16 @@ global.gameplayManager = {
 					}
 					
 					for (var i = 0; i < array_length(_entityTags); i++) {
-						if (EntityManager.entityTypeHasTag(curEntityType, _entityTags[i]))
+						if (EntityManager.entityTypeHasTag(curEntityType, _entityTags[i])) {
 							return true;
+						}
 					}
 					for (var i = 0; i < array_length(_entityTypes); i++) {
 						if (curEntityType == _entityTypes[i])
 							return true;
 					}
-					for (var i = 0; i < INTERFACE_AMOUNT; i++) {
-						if (INTERFACE_ARR[i].hasInterface(instI))
+					for (var i = 0; i < array_length(_interfaces); i++) {
+						if (_interfaces[i].hasInterface(instI))
 							return true;
 					}
 					return false;
@@ -2732,6 +2743,230 @@ global.gameplayManager = {
 					EntityManager.cleanupInstTargetList(targetList);
 					instance_destroy(curSlashInst);
 				}
+			}
+		},
+		rail: {
+			constructConfig: function(onStartI = undefined, onEntityHitI = undefined, onCollisionHitI = undefined, onStopI = undefined, onSegmentFinishI = undefined) {
+				return {
+					onStart: onStartI ?? function() {},
+					onEntityHit: onEntityHitI ?? function() {},
+					onCollisionHit: onCollisionHitI ?? function() {},
+					onStop: onStopI ?? function() {},
+					onSegmentFinish: onSegmentFinishI ?? function() {}
+				};
+			},
+			hasCurRailStopped: undefined,
+			start: function(configI, entitySampleI, xI, yI, directionI, widthI = 0, extraInfoI = {}, distanceI = -1, isManagedI = false) {
+				var newRail = {
+					direction: directionI,
+					x: xI, y: yI,
+					entitySample: entitySampleI ?? new EntityManager.EntitySample(),
+					distance: distanceI,
+					isManaged: isManagedI,
+					config: configI,
+					extraInfo: extraInfoI
+				}
+				var curDist = 0;
+				hasCurRailStopped = false;
+				var collidedMap = ds_map_create();
+				while (!hasCurRailStopped) {
+					var x1 = xI+dcos(directionI)*curDist;
+					var x2 = xI+dcos(directionI)*(curDist+DEFAULT_RAIL_CHUNK_SIZE);
+					var y1 = yI-dsin(directionI)*curDist;
+					var y2 = yI-dsin(directionI)*(curDist+DEFAULT_RAIL_CHUNK_SIZE);
+					
+					if (x1 > room_width || x1 < 0 || y1 > room_height || y1 < 0) {
+						newRail.endX = x1;
+						newRail.endY = y1;
+						stop(newRail);
+						break;
+					}
+					
+					/*var _entityForeach = function(entityI, extraInfoI) {
+						collision_line_list()
+						if (collision_line()
+					}*/
+					
+					var collidedEntities = [];
+					var collidedEntitiesList = ds_list_create();
+					collision_line_list(x1, y1, x2, y2, [pObj_entityParent, obj_collision], true, true, collidedEntitiesList, true);
+					for (var i = 0; i < ds_list_size(collidedEntitiesList); i++) {
+						array_push(collidedEntities, collidedEntitiesList[|i])
+					}
+					ds_list_destroy(collidedEntitiesList);
+					
+					for (var i = 0; i < array_length(collidedEntities); i++) {
+						var curInst = collidedEntities[i];
+						if (curInst.object_index = obj_collision || object_is_ancestor(curInst.object_index, obj_collision)) {
+							var distSubtract = 0;
+							while (collision_line(newRail.x, newRail.y, x2, y2, obj_collision, true, false)) {
+								distSubtract++;
+								var x2 = xI+dcos(directionI)*(curDist+DEFAULT_RAIL_CHUNK_SIZE-distSubtract);
+								var y2 = yI-dsin(directionI)*(curDist+DEFAULT_RAIL_CHUNK_SIZE-distSubtract);
+								// if (distSubtract > 1000) show_debug_message("FROZE :(");
+							}
+							newRail.endX = x2;
+							newRail.endY = y2;
+							if (collision_point(x2+1, y2, obj_collision, false, false))
+								newRail.config.onCollisionHit(newRail, 1, 0);
+							else if (collision_point(x2-1, y2, obj_collision, false, false))
+								newRail.config.onCollisionHit(newRail, -1, 0);
+							else if (collision_point(x2, y2+1, obj_collision, false, false))
+								newRail.config.onCollisionHit(newRail, 0, 1);
+							else //if (collision_point(x2, y2-1, obj_collision, false, false))
+								newRail.config.onCollisionHit(newRail, 0, -1);
+							
+							if (hasCurRailStopped) break;
+						}else if (object_is_ancestor(curInst.object_index, pObj_entityParent) && !ds_map_exists(collidedMap, curInst.id)) {
+							ds_map_add(collidedMap, curInst.id, pointer_null);
+							if (newRail.entitySample.includesInst(curInst)) {
+								var distSubtract = 0;
+								while (collision_line(newRail.x, newRail.y, x2, y2, curInst, true, false)) {
+									distSubtract++;
+									var x2 = xI+dcos(directionI)*(curDist+DEFAULT_RAIL_CHUNK_SIZE-distSubtract);
+									var y2 = yI-dsin(directionI)*(curDist+DEFAULT_RAIL_CHUNK_SIZE-distSubtract);
+									// if (distSubtract > 1000) show_debug_message("FROZE :(");
+								}
+								newRail.endX = x2;
+								newRail.endY = y2;
+								newRail.config.onEntityHit(newRail, curInst);
+							}
+							if (hasCurRailStopped) break;
+						}
+					}
+					if (hasCurRailStopped) break;
+				
+					var collidedCollisions = [];
+					var collidedShields = [];
+					
+					curDist += DEFAULT_RAIL_CHUNK_SIZE;
+				}
+				
+				ds_map_destroy(collidedMap);
+				return newRail;
+			},
+			step: function() {
+				
+			},
+			stop: function(railI) {
+				railI.config.onSegmentFinish(railI, railI.x, railI.y, railI.endX, railI.endY);
+				railI.config.onStop(railI);
+				hasCurRailStopped = true;
+			}
+		},
+		explosion: {
+			isCurExplosionStopped: false,
+			constructConfig: function(onStartI, onEntityHitI, onSegmentFinishI, onStopI) {
+				return {
+					onStart: onStartI ?? function() {},
+					onEntityHit: onEntityHitI ?? function() {},
+					onSegmentFinish: onSegmentFinishI ?? function() {},
+					onStop: onStopI ?? function() {}
+				}
+			},
+			start: function(configI, entitySampleI, xI, yI, directionI, arcI, distanceI, extraInfoI, isManagedI = false) {
+				var newExplosion = {
+					config: configI,
+					entitySample: entitySampleI,
+					x: xI, y: yI,
+					direction: directionI,
+					arc: arcI,
+					distance: distanceI,
+					extraInfo: extraInfoI,
+					isManaged: isManagedI,
+					isStopped: false
+				}
+				
+				var targetMap = ds_map_create();
+				
+				// isCurExplosionStopped = true;
+				var _angle1 = (directionI-arcI/2)%360;
+				var _angle2 = (directionI+arcI/2)%360;
+				/*while (_angle1 < 0) _angle1 += 360;
+				while (_angle2 < 0) _angle2 += 360;*/
+				
+				var _list = ds_list_create();
+				collision_circle_list(newExplosion.x, newExplosion.y, newExplosion.distance, [
+					pObj_entityParent, obj_collision
+				], true, true, _list, true);
+					
+				var collidedInsts = [];
+				for (var i = 0; i < ds_list_size(_list); i++) {
+					array_push(collidedInsts, _list[|i]);
+				}
+				ds_list_destroy(_list);
+				
+				var segmentStack = [[_angle1, _angle2]];
+				show_debug_message("Explosion Info");
+					
+				var count = 0;
+				while (array_length(segmentStack) != 0) {
+					var curSegment = array_pop(segmentStack);
+					_angle1 = curSegment[0];
+					_angle2 = curSegment[1];
+					while (_angle1 < 0) _angle1 += 360;
+					while (_angle2 < 0) _angle2 += 360;
+					show_debug_message("");
+					show_debug_message(_angle1);
+					show_debug_message(_angle2);
+					newExplosion.isStopped = false;
+					
+					var finishAngle1 = _angle1;
+					var finishAngle2 = _angle2;
+					var finishDist = newExplosion.distance;
+					for (var i = 0; i < array_length(collidedInsts); i++) {
+						var curInst = collidedInsts[i];
+						var curAngle = point_direction(newExplosion.x, newExplosion.y, curInst.x, curInst.y);
+						
+						if (_angle1 == _angle2 || (angle_difference2(_angle1, curAngle) < newExplosion.arc)) {
+							if (
+							!ds_map_exists(targetMap, curInst.id) &&
+							object_is_ancestor(curInst.object_index, pObj_entityParent) && newExplosion.entitySample.includesInst(curInst)) {
+								var _curDist = point_distance(newExplosion.x, newExplosion.y, curInst.x, curInst.y);
+								newExplosion.config.onEntityHit(newExplosion, curInst, _curDist);
+								ds_map_add(targetMap, curInst.id, pointer_null);
+								if (newExplosion.isStopped) {
+									count++;
+									show_debug_message("BLOCKEDED");
+									var blockAngle1 = point_direction(newExplosion.x, newExplosion.y, curInst.bbox_left, curInst.bbox_top);
+									var blockAngle2 = point_direction(newExplosion.x, newExplosion.y, curInst.bbox_right, curInst.bbox_top);
+									var blockAngle3 = point_direction(newExplosion.x, newExplosion.y, curInst.bbox_left, curInst.bbox_bottom);
+									var blockAngle4 = point_direction(newExplosion.x, newExplosion.y, curInst.bbox_right, curInst.bbox_bottom);
+									var blockedArcAngleStart = min(blockAngle1, blockAngle2, blockAngle3, blockAngle4);
+									var blockedArcAngleEnd = max(blockAngle1, blockAngle2, blockAngle3, blockAngle4);
+									if (angle_difference(blockedArcAngleEnd, blockedArcAngleStart) < 0) {
+										var _blockedArcAngle = blockedArcAngleEnd;
+										blockedArcAngleEnd = blockedArcAngleStart;
+										blockedArcAngleStart = _blockedArcAngle;
+									}
+									finishAngle1 = blockedArcAngleStart;
+									finishAngle2 = blockedArcAngleEnd;
+									finishDist = _curDist;
+									if (angle_between(_angle1, _angle2, blockedArcAngleStart)) {
+										array_push(segmentStack, [_angle1, blockedArcAngleStart])
+									}else {
+										finishAngle1 = _angle1;
+									}
+									if (angle_between(_angle1, _angle2, blockedArcAngleEnd)) {
+										array_push(segmentStack, [blockedArcAngleEnd, _angle2])
+									}else {
+										finishAngle2 = _angle2;
+									}
+									break;
+								}
+							}
+						}
+					}
+					newExplosion.config.onSegmentFinish(newExplosion, finishAngle1, finishAngle2, finishDist);
+					if (count >= 5) break;
+				}
+				
+				ds_map_destroy(targetMap);
+				
+				newExplosion.config.onStop(newExplosion);
+			},
+			stop: function() {
+				
 			}
 		}
 	},
