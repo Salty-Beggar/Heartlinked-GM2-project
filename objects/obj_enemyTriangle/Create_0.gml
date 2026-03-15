@@ -21,11 +21,11 @@ movement = {
 	isBeingDone: true,
 	step: function() {
 		if (PhysicsMonomanager.getSpeed(_p.ifPhysics) > spd) {
-			PhysicsMonomanager.targetNullSpeed(_p.ifPhysics, 0.5);
+			PhysicsMonomanager.targetNullSpeed(_p.ifPhysics, 0.5*_p.speedMultiplier);
 		}else if (PhysicsMonomanager.getSpeed(_p.ifPhysics) < spd) {
 			var curAngle = PhysicsMonomanager.getDirection(_p.ifPhysics);
-			PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(curAngle)*spd);
-			PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(curAngle)*spd);
+			PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(curAngle)*spd*_p.speedMultiplier);
+			PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(curAngle)*spd*_p.speedMultiplier);
 		}
 	}
 }
@@ -42,15 +42,16 @@ shooting = {
 	remainY: -100,
 	step: function() {
 		direction += 2;
-		cooldownCur++;
+		cooldownCur += _p.speedMultiplier;
 		if (cooldownCur >= cooldown) {
-			cooldownCur = 0;
+			cooldownCur -= cooldown;
 			EntityManager.instantiateEntity(
 				ENTITY_TYPE.projectile_triangleProjectile,
 				_p.x, _p.y,
 				{
 					dir: direction,
-					dmg: 10
+					dmg: 10,
+					speedMultiplier: _p.speedMultiplier
 				}
 			);
 			EntityManager.instantiateEntity(
@@ -58,7 +59,8 @@ shooting = {
 				_p.x, _p.y,
 				{
 					dir: direction+120,
-					dmg: 10
+					dmg: 10,
+					speedMultiplier: _p.speedMultiplier
 				}
 			);
 			EntityManager.instantiateEntity(
@@ -66,13 +68,14 @@ shooting = {
 				_p.x, _p.y,
 				{
 					dir: direction+240,
-					dmg: 10
+					dmg: 10,
+					speedMultiplier: _p.speedMultiplier
 				}
 			);
 			remainDirection = direction;
 			remainX = _p.x;
 			remainY = _p.y;
-			audio_play_sound(snd_triangleShoot, 0, false, 0.6, 0, 0.8+random(0.5));
+			audio_play_sound(snd_triangleShoot, 0, false, 0.6, 0, 0.8*_p.speedMultiplier+random(0.5*_p.speedMultiplier));
 		}
 	},
 	drawTelegraph: function(dirI, xI, yI) {

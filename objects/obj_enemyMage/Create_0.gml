@@ -17,13 +17,14 @@ shooting = {
 	_p: other,
 	dmg: 10,
 	start: function(dirI) {
-		audio_play_sound(snd_mageShot, 0, false, 1.0, 0, 0.9+random(0.2));
+		audio_play_sound(snd_mageShot, 0, false, 1.0, 0, 0.9*_p.speedMultiplier+random(0.2*_p.speedMultiplier));
 		var newProj = EntityManager.instantiateEntity(
 			ENTITY_TYPE.projectile_mageProjectile,
 			_p.x, _p.y,
 			{
 				dir: dirI,
-				dmg: self.dmg
+				dmg: self.dmg,
+				speedMultiplier: _p.speedMultiplier
 			}
 		);
 	}
@@ -49,8 +50,8 @@ aiManager = {
 			if (_p.detection.isDetecting && _p.effectStacks[EFFECT_TYPE.stun] == 0) {
 				
 				cooldownFramesCur--;
-				if (cooldownFramesCur == 0) {
-					cooldownFramesCur = cooldownFramesBase+irandom(cooldownFramesVar);
+				if (cooldownFramesCur <= 0) {
+					cooldownFramesCur = cooldownFramesBase/_p.speedMultiplier+irandom(cooldownFramesVar/_p.speedMultiplier);
 					_p.shooting.start(
 						point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y)
 					);
@@ -58,8 +59,9 @@ aiManager = {
 			}
 		},
 		draw: function() {
-			if (cooldownFramesCur <= chargeAppearFrames) {
-				draw_sprite(spr_mageCharge, floor((chargeAppearFrames-cooldownFramesCur)/chargeAppearFrames*(sprite_get_number(spr_mageCharge))), _p.x, _p.y);
+			var curChargeAppearFrames = chargeAppearFrames/_p.speedMultiplier;
+			if (cooldownFramesCur <= curChargeAppearFrames) {
+				draw_sprite(spr_mageCharge, floor((curChargeAppearFrames-cooldownFramesCur)/curChargeAppearFrames*(sprite_get_number(spr_mageCharge))), _p.x, _p.y);
 			}
 		}
 	},
@@ -69,20 +71,20 @@ aiManager = {
 			if (curDistance > stopDistance) {
 				PhysicsMonomanager.targetMaxSpeedToDirection(
 					_p.ifPhysics,
-					maxSpd, accSpd,
+					maxSpd*_p.speedMultiplier, accSpd*_p.speedMultiplier,
 					point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y)
 				);
 			}else if (curDistance < retreatDistance) {
 				PhysicsMonomanager.targetMaxSpeedToDirection(
 					_p.ifPhysics,
-					maxSpd, retreatAccSpd,
+					maxSpd*_p.speedMultiplier, retreatAccSpd*_p.speedMultiplier,
 					point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y)+180
 				);
 			}else {
 				if (irandom(200) == 1) {
 					var curDir = point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y) + choose(90, -90);
-					PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(curDir)*5);
-					PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(curDir)*5);
+					PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(curDir)*5*_p.speedMultiplier);
+					PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(curDir)*5*_p.speedMultiplier);
 				}
 			}
 		}

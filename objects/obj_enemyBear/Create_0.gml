@@ -39,16 +39,16 @@ aiManager = {
 			if (irandom(600) <= curChance) {
 				curMode = bear_aiModes.fast;
 			}
-			curChance += chanceAddPerFrame;
+			curChance += chanceAddPerFrame*_p.speedMultiplier;
 			
 			if (curMode == bear_aiModes.slow) {
 				PhysicsMonomanager.targetMaxSpeedToDirection(
-					_p.ifPhysics, slowMaxSpd, accSpd, point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y)
+					_p.ifPhysics, slowMaxSpd*_p.speedMultiplier, accSpd*_p.speedMultiplier, point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y)
 				);
 			}else {
 				curChance = initialChance;
 				PhysicsMonomanager.targetMaxSpeedToDirection(
-					_p.ifPhysics, fastMaxSpd, accSpd, point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y)
+					_p.ifPhysics, fastMaxSpd*_p.speedMultiplier, accSpd*_p.speedMultiplier, point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y)
 				);
 			}
 		}
@@ -104,8 +104,8 @@ attack = {
 		},
 		step: function() {
 			if (isBeingDone) {
-				speedFramesCur++;
-				if (speedFramesCur == speedFrames) {
+				speedFramesCur += _p.speedMultiplier;
+				if (speedFramesCur >= speedFrames) {
 					speedFramesCur = 0;
 					frame++;
 					if (frame == sprite_get_number(sprite)) {
@@ -130,7 +130,7 @@ attack = {
 	startCooldown: function() {
 		isInCooldown = true;
 		_p.isVulnerable = true;
-		cooldownFramesCur = cooldownFrames;
+		cooldownFramesCur = cooldownFrames/_p.speedMultiplier;
 		_p.effectResistance[EFFECT_TYPE.stun] -= STUN_UNIT;
 		_p.aiManager.canMoveStack++;
 	},
@@ -146,11 +146,12 @@ attack = {
 	startDelay: function() {
 		_p.isVulnerable = true;
 		_p.effectResistance[EFFECT_TYPE.stun] -= STUN_UNIT;
-		audio_play_sound(snd_enemyDelay, 0, false, 2.0, 0, 0.9+random(0.2));
+		audio_play_sound(snd_enemyDelay, 0, false, 2.0, 0, (0.9+random(0.2))*_p.speedMultiplier);
 		isDelaying = true;
 		chargeAnimation.start();
 		//_p.effectResistance[EFFECT_TYPE.stun] += STUN_UNIT;
 		delayFramesCur = (_p.aiManager.curMode == bear_aiModes.slow) ? delayFrames : delayFramesRunning;
+		delayFramesCur /= _p.speedMultiplier;
 		_p.aiManager.canMoveStack++;
 		direction = point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y);
 	},
@@ -167,7 +168,7 @@ attack = {
 	
 	start: function() {
 		isBeingDone = true;
-		_p.dodge.cooldownFramesCur = _p.dodge.cooldownFrames;
+		_p.dodge.cooldownFramesCur = _p.dodge.cooldownFrames/_p.speedMultiplier;
 		if (isDelaying) stopDelay();
 		_p.effectResistance[EFFECT_TYPE.stun] -= STUN_UNIT;
 		_p.aiManager.curMode = bear_aiModes.slow;
@@ -180,7 +181,7 @@ attack = {
 			[]
 		);
 		_p.slash.startDefault(
-			3,
+			3/_p.speedMultiplier,
 			spr_bearAttack,
 			direction,
 			targetList,
@@ -193,23 +194,25 @@ attack = {
 		if (_p.aiManager.curMode == bear_aiModes.fast && !isDelaying && !_p.slash.isBeingDone && _p.isStunned == 0 && !isInCooldown) audio_sound_gain(threatSound, max(0, 1-point_distance(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y)/soundDistance)*0.6, 0);
 		else audio_sound_gain(threatSound, 0, 0);
 		
+		audio_sound_pitch(threatSound, _p.speedMultiplier);
+		
 		if (isBeingDone) {
-			animationSpeedFramesCur++;
-			if (animationSpeedFramesCur == animationSpeedFrames) {
+			animationSpeedFramesCur += _p.speedMultiplier;
+			if (animationSpeedFramesCur >= animationSpeedFrames) {
 				animationSpeedFramesCur = 0;
 				animationFrame++;
-				if (animationFrame == sprite_get_number(animationSpr)) stop();
+				if (animationFrame >= sprite_get_number(animationSpr)) stop();
 			}
 		}
 		
 		if (isInCooldown) {
 			if (_p.isStunned == 0) cooldownFramesCur--;
-			if (cooldownFramesCur == 0) stopCooldown();
+			if (cooldownFramesCur <= 0) stopCooldown();
 		}
 		
 		if (isDelaying) {
 			delayFramesCur--;
-			if (delayFramesCur == 0) {
+			if (delayFramesCur <= 0) {
 				start();
 			}
 		}

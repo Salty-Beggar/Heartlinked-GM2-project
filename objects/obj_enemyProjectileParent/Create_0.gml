@@ -9,6 +9,6 @@ accSpd = undefined;
 image_angle = dir;
 
 function initialize(initSpdI, accSpdI) {
-	curSpd = initSpdI;
-	accSpd = accSpdI;
+	curSpd = initSpdI*speedMultiplier;
+	accSpd = accSpdI*speedMultiplier;
 }

@@ -32,8 +32,8 @@ aiManager = {
 		},
 		step: function() {
 			if (isBeingDone) {
-				speedFramesCur++;
-				if (speedFramesCur == speedFrames) {
+				speedFramesCur += _p.speedMultiplier;
+				if (speedFramesCur >= speedFrames) {
 					speedFramesCur = 0;
 					frame++;
 					if (frame == sprite_get_number(sprite)) {
@@ -58,22 +58,22 @@ aiManager = {
 	step: function() {
 		chargeAnimation.step();
 		if (lungeCooldownCur > 0 && !_p.isStunned) lungeCooldownCur--;
-		if (lungeCooldownCur == chargeFrames) {
+		if (round(lungeCooldownCur) == round(chargeFrames/_p.speedMultiplier)) {
 			canMoveStack++;
 			chargeAnimation.start();
-			audio_play_sound(snd_sentinelTelegraph, 1.0, false, 1.0, 0, 0.8+random(0.4));
+			audio_play_sound(snd_sentinelTelegraph, 1.0, false, 1.0, 0, 0.8*_p.speedMultiplier+random(0.4*_p.speedMultiplier));
 			var curRetreatDir = point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y)+180;
 			PhysicsMonomanager.addSpeedToDirection(_p.ifPhysics, chargeRetreatForce, curRetreatDir);
 		}else if (_p.detection.isDetecting) {
 			if (canMoveStack == 0) PhysicsMonomanager.targetMaxSpeedToDirection(
 				_p.ifPhysics,
-				0.5,
-				0.8,
+				0.5*_p.speedMultiplier,
+				0.8*_p.speedMultiplier,
 				point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y)
 			);
-			if (lungeCooldownCur == 0) {
+			if (lungeCooldownCur <= 0) {
 				canMoveStack--;
-				lungeCooldownCur = lungeCooldownBase+irandom(lungeCooldownVar);
+				lungeCooldownCur = lungeCooldownBase/_p.speedMultiplier+irandom(lungeCooldownVar/_p.speedMultiplier);
 				_p.lunge.start(point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y), point_distance(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y));
 			}
 		}
@@ -101,7 +101,8 @@ shooting = {
 				_p.x, _p.y,
 				{
 					dir: curAngle,
-					dmg: self.dmg
+					dmg: self.dmg,
+					speedMultiplier: _p.speedMultiplier
 				}
 			);
 		}
@@ -120,7 +121,7 @@ lunge = {
 	start: function(dirI, distanceFromTargetI, isAttackLungeI = false) {
 		isBeingDone = true;
 		_p.aiManager.canMoveStack++;
-		_p.zSpd = zForce;
+		_p.zSpd = zForce*_p.speedMultiplier;
 		_p.ifPhysics.appliesFrictionStack++;
 		_p.ifPhysics.knockbackMultiplier = 1.0;
 		
@@ -135,7 +136,7 @@ lunge = {
 	step: function() {
 		if (isBeingDone) {
 			frames++;
-			_p.zSpd -= grv;
+			_p.zSpd -= grv*_p.speedMultiplier;
 			if (_p.z+_p.zSpd < 0) {
 				_p.zSpd = 0;
 				_p.z = 0;

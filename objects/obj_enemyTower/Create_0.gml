@@ -44,7 +44,9 @@ movement = {
 			//  
 			if (_dist < 50) {
 				var weight = min(1.0, _dist/1);
-				PhysicsMonomanager.targetMaxSpeedToDirection(_p.ifPhysics, weight*maxSpd*1, weight*spdAdd, point_direction(curEnemy.x, curEnemy.y, _p.x, _p.y));
+				PhysicsMonomanager.targetMaxSpeedToDirection(_p.ifPhysics, 
+					weight*maxSpd*1*_p.speedMultiplier, weight*spdAdd*_p.speedMultiplier,
+				point_direction(curEnemy.x, curEnemy.y, _p.x, _p.y));
 			}
 		}
 		/*if (array_length(weightedAvg) != 0) {
@@ -66,8 +68,8 @@ movement = {
 		var targDir = point_direction(_p.x, _p.y, TAGGED_MEMBER_INST.x, TAGGED_MEMBER_INST.y);
 		PhysicsMonomanager.targetMaxSpeedToDirection(
 			_p.ifPhysics,
-			maxSpd,
-			spdAdd,
+			maxSpd*_p.speedMultiplier,
+			spdAdd*_p.speedMultiplier,
 			targDir
 		);
 	}
@@ -87,7 +89,7 @@ shield = {
 			var dirDiff = targDir - dir;
 			if (abs(dirDiff-sign(dirDiff)*360) < abs(dirDiff))
 				dirDiff = dirDiff-sign(dirDiff)*360;
-			dir += sign(dirDiff)*dirSpd;
+			dir += sign(dirDiff)*dirSpd*_p.speedMultiplier;
 			if (dir >= 360) dir -= 360;
 			if (dir < 0) dir += 360;
 		}
@@ -228,12 +230,12 @@ thrust = {
 		var dirDiff = targDir - dir;
 		if (abs(dirDiff-sign(dirDiff)*360) < abs(dirDiff))
 			dirDiff = dirDiff-sign(dirDiff)*360;
-		dir += sign(dirDiff)*dirSpd;
+		dir += sign(dirDiff)*dirSpd*_p.speedMultiplier;
 		if (dir >= 360) dir -= 360;
 		if (dir < 0) dir += 360;
 		
 		if (isDelaying) {
-			delayFramesCur++;
+			delayFramesCur += _p.speedMultiplier;
 			if (delayFramesCur >= delayFrames) {
 				stopDelay();
 				start();
@@ -241,12 +243,12 @@ thrust = {
 		}
 		
 		if (isBeingDone) {
-			restFramesCur++;
+			restFramesCur += _p.speedMultiplier;
 			if (restFramesCur >= restFrames)
 				stop();
 			
 			if (animFramesCur < animFrames-1) {
-				animSpdCur++;
+				animSpdCur += _p.speedMultiplier;
 				if (animSpdCur >= animSpd) {
 					animFramesCur++;
 					animSpdCur = 0;

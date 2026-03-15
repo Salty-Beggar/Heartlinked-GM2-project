@@ -314,13 +314,16 @@ InputManager.initializeInputCommands();
 			projectile
 		}
 		#macro EffectSubmanager global.gameplayManager.entityManager.effectSubmanager
-			#macro EFFECT_TYPE_AMOUNT 3
+			#macro EFFECT_TYPE_AMOUNT 4
 			enum EFFECT_TYPE {
 				stun,
 				burn,
 				zap,
+				radiant,
 				freeze,
-				poison
+				poison,
+				heartbreaking,
+				heartstopping
 			}
 			// STUN
 				#macro STUN_UNIT 80
@@ -330,6 +333,10 @@ InputManager.initializeInputCommands();
 			// ZAP
 				#macro ZAP_UNIT 10
 		#macro EnemySubmanager global.gameplayManager.entityManager.enemySubmanager
+			enum ENEMY_MODIFIER {
+				none,
+				radiant
+			}
 			#macro HordeSubmanager EnemySubmanager.hordeSubmanager
 				#macro HORDE_MAX_WAVEAMOUNT 99
 				#macro HORDE_LAYER_NAME_0 "HORDE_"
@@ -1797,6 +1804,7 @@ global.gameplayManager = {
 					constructIntantiationInfo: constructIntantiationInfoFuncI,
 					constructMapInfoExtra: defaultConstructMapInfoExtraFunc,
 					isEnemy: false,
+					baseMaxHlth: undefined,
 					isTriggerable: false,
 					triggerFunction: undefined
 				}
@@ -2404,7 +2412,7 @@ global.gameplayManager = {
 					}
 				#endregion
 				
-				#region
+				#region Zap
 					effectTypes[EFFECT_TYPE.zap] = constructType(
 						"zap", true,
 						new EntityManager.EntitySample().interfaces(HealthInterface).noEntityTags(ENTITY_TAG.partyMember)
@@ -2431,6 +2439,21 @@ global.gameplayManager = {
 								}
 							}
 						}
+					}
+				#endregion
+				
+				#region Radiant
+					effectTypes[EFFECT_TYPE.radiant] = constructType(
+						"Radiant", false,
+						new EntityManager.EntitySample().entityTags(ENTITY_TAG.enemy)
+					);
+					effectTypes[EFFECT_TYPE.radiant].effectStartEvent = function(instI) {
+						instI.speedMultiplier *= 1.5;
+						instI.isRadiantStack++;
+					}
+					effectTypes[EFFECT_TYPE.radiant].effectEndEvent = function(instI) {
+						instI.speedMultiplier /= 1.5;
+						instI.isRadiantStack--;
 					}
 				#endregion
 				
@@ -2531,13 +2554,13 @@ global.gameplayManager = {
 							curEnemy.x, curEnemy.y,
 							{
 								enemyEntityType: curEnemy.enemyEntityType,
-								struct: curEnemy.enemyEntityStruct
+								struct: curEnemy.enemyEntityStruct,
+								enemyModifier: ENEMY_MODIFIER.none
 							}
 						);
 						EventManager.entity.trigger(newEnemySpawn);
 						newEnemySpawn.isSpawnedByHorde = true;
 					}
-					// RIGHT_NOW: Horde enemies should start notifying their respective spawns, those which should, subsequently, notify their respective horde, and allow the horde to progress.
 				},
 				notifyDefeat: function(defeatedEnemySpawnI) {
 					var _eP = defeatedEnemySpawnI;
@@ -2630,6 +2653,25 @@ global.gameplayManager = {
 				typeI.isEnemy = true;
 				typeI.baseMaxHlth = hlthI;
 				typeI.onDefeat = onDefeatDefaultFunc;
+				typeI.instantiate = enemyInstantiateFunc;
+			},
+			enemyInstantiateFunc: function(typeI, xI, yI, structI, instantiateInfoI) {
+				structI.hlthMultiplier = 1.0;
+				if (instantiateInfoI.enemyModifier != ENEMY_MODIFIER.none)
+					structI.hlthMultiplier = 1.5;
+				var newInst = instance_create_layer(xI, yI, QuarterManager.layers[typeI.defaultLayer], typeI.defaultObj, structI);
+				
+				if (instantiateInfoI.enemyModifier != ENEMY_MODIFIER.none) {
+					switch (instantiateInfoI.enemyModifier) {
+						case ENEMY_MODIFIER.radiant:
+							EffectSubmanager.addEffectStacks(EFFECT_TYPE.radiant, newInst, 1.0);
+							break;
+					}
+				}
+					
+				if (typeI.extraInstantiateFunc != undefined)
+					typeI.extraInstantiateFunc(xI, yI, structI, instantiateInfoI);
+				return newInst;
 			},
 			
 			ifHlthOnDeathDefaultFunc: function(instI) {

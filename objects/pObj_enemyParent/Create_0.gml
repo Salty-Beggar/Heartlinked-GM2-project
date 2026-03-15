@@ -12,7 +12,12 @@ isSpawnedByEnemySpawn = false;
 
 isStunned = false;
 
-HealthIFMonomanager.assignInterface(self, entityType.baseMaxHlth);
+speedMultiplier = 1.0;
+isRadiantStack = 0;
+
+baseColor = c_white;
+
+HealthIFMonomanager.assignInterface(self, entityType.baseMaxHlth*hlthMultiplier);
 ifHlth.onDeath = EnemySubmanager.ifHlthOnDeathDefaultFunc;
 
 effectResistance[EFFECT_TYPE.stun] = STUN_UNIT;
@@ -43,4 +48,15 @@ detection = {
 			isDetecting = false;
 		}
 	}
+}
+
+function drawSelfDefault() {
+	draw_sprite_ext(
+		sprite_index, 0,
+		x, y,
+		1.0, 1.0,
+		0,
+		baseColor,
+		1.0
+	);
 }

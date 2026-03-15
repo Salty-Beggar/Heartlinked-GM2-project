@@ -5,6 +5,7 @@
 event_inherited();
 
 EntityManager.hlg_addEntityBlueprint(hologramID, ENTITY_TYPE.enemy_enemySpawn, x, y, {
-	enemyEntityType: enemyEntityType,
-	struct: struct
+	enemyEntityType,
+	struct,
+	enemyModifier
 });

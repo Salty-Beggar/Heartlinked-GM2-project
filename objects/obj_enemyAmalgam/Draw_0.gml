@@ -27,4 +27,4 @@ ActionObjectManager.rail.start(
 		
 	);
 
-draw_self();
+drawSelfDefault();

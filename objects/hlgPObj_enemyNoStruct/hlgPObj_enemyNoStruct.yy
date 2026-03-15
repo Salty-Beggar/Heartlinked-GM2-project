@@ -31,6 +31,10 @@
   "properties":[
     {"$GMObjectProperty":"v2","%Name":"respawnsMap","filters":[],"listItems":[],"multiselect":false,"name":"respawnsMap","rangeEnabled":false,"rangeMax":10.0,"rangeMin":0.0,"resourceType":"GMObjectProperty","resourceVersion":"2.0","value":"False","varType":3,},
     {"$GMObjectProperty":"v2","%Name":"entityType","filters":[],"listItems":[],"multiselect":false,"name":"entityType","rangeEnabled":false,"rangeMax":10.0,"rangeMin":0.0,"resourceType":"GMObjectProperty","resourceVersion":"2.0","value":"undefined","varType":4,},
+    {"$GMObjectProperty":"v2","%Name":"modifier","filters":[],"listItems":[
+        "ENEMY_MODIFIER.none",
+        "ENEMY_MODIFIER.radiant",
+      ],"multiselect":false,"name":"modifier","rangeEnabled":false,"rangeMax":10.0,"rangeMin":0.0,"resourceType":"GMObjectProperty","resourceVersion":"2.0","value":"ENEMY_MODIFIER.none","varType":6,},
   ],
   "resourceType":"GMObject",
   "resourceVersion":"2.0",

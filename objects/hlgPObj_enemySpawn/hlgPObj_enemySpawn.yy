@@ -31,6 +31,10 @@
   "physicsStartAwake":true,
   "properties":[
     {"$GMObjectProperty":"v2","%Name":"struct","filters":[],"listItems":[],"multiselect":false,"name":"struct","rangeEnabled":false,"rangeMax":10.0,"rangeMin":0.0,"resourceType":"GMObjectProperty","resourceVersion":"2.0","value":"{}","varType":4,},
+    {"$GMObjectProperty":"v2","%Name":"enemyModifier","filters":[],"listItems":[
+        "ENEMY_MODIFIER.none",
+        "ENEMY_MODIFIER.radiant",
+      ],"multiselect":false,"name":"enemyModifier","rangeEnabled":false,"rangeMax":10.0,"rangeMin":0.0,"resourceType":"GMObjectProperty","resourceVersion":"2.0","value":"ENEMY_MODIFIER.none","varType":6,},
   ],
   "resourceType":"GMObject",
   "resourceVersion":"2.0",
