@@ -87,7 +87,7 @@
   "isEcma":false,
   "LibraryEmitters":[],
   "MetaData":{
-    "IDEVersion":"2024.14.3.217",
+    "IDEVersion":"2024.1400.5.1065",
   },
   "name":"Heartlinked",
   "resources":[
@@ -146,6 +146,7 @@
     {"id":{"name":"obj_collision","path":"objects/obj_collision/obj_collision.yy",},},
     {"id":{"name":"obj_collisionBreakable","path":"objects/obj_collisionBreakable/obj_collisionBreakable.yy",},},
     {"id":{"name":"obj_collisionDoor","path":"objects/obj_collisionDoor/obj_collisionDoor.yy",},},
+    {"id":{"name":"obj_cryomancerBeamTrail","path":"objects/obj_cryomancerBeamTrail/obj_cryomancerBeamTrail.yy",},},
     {"id":{"name":"obj_currencyBundle","path":"objects/obj_currencyBundle/obj_currencyBundle.yy",},},
     {"id":{"name":"obj_currencyExchanger","path":"objects/obj_currencyExchanger/obj_currencyExchanger.yy",},},
     {"id":{"name":"obj_debugCamouflage","path":"objects/obj_debugCamouflage/obj_debugCamouflage.yy",},},

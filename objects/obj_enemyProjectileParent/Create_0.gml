@@ -7,6 +7,7 @@ PhysicsMonomanager.startFlying(self);
 curSpd = undefined;
 accSpd = undefined;
 image_angle = dir;
+isFrozen = false;
 
 function initialize(initSpdI, accSpdI) {
 	curSpd = initSpdI*speedMultiplier;

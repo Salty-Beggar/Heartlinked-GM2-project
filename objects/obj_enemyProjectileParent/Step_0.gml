@@ -1,11 +1,13 @@
 /// @description Insert description here
 // You can write your code in this editor
 
-PhysicsMonomanager.setHSpeed(ifPhysics,  dcos(dir)*curSpd);
-PhysicsMonomanager.setVSpeed(ifPhysics,  -dsin(dir)*curSpd);
-curSpd += accSpd;
-
-PhysicsMonomanager.applySpeed(ifPhysics);
+if (!isFrozen) {
+   PhysicsMonomanager.setHSpeed(ifPhysics,  dcos(dir)*curSpd);
+   PhysicsMonomanager.setVSpeed(ifPhysics,  -dsin(dir)*curSpd);
+   curSpd += accSpd;
+   
+   PhysicsMonomanager.applySpeed(ifPhysics);
+}
 
 for (var i = 0; i < instance_number(pObj_playerParent); i++) {
 	var curInst = instance_find(pObj_playerParent, i);

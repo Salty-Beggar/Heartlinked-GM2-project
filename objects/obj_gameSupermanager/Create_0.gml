@@ -1143,7 +1143,7 @@ global.gameplayManager = {
 			}
 		},
 		gameplayStartEvent: function() {
-			setParty([MEMBER_TYPE.chaincutter, MEMBER_TYPE.archer]);
+			setParty([MEMBER_TYPE.chaincutter, MEMBER_TYPE.archer, MEMBER_TYPE.cryomancer]);
 			setTaggedMember(0);
 		},
 		quarterStartEvent: function() {
@@ -2867,7 +2867,6 @@ global.gameplayManager = {
 									distSubtract++;
 									var x2 = xI+dcos(directionI)*(curDist+DEFAULT_RAIL_CHUNK_SIZE-distSubtract);
 									var y2 = yI-dsin(directionI)*(curDist+DEFAULT_RAIL_CHUNK_SIZE-distSubtract);
-									// if (distSubtract > 1000) show_debug_message("FROZE :(");
 								}
 								newRail.endX = x2;
 								newRail.endY = y2;
