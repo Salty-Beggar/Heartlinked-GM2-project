@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"player_archer_shot",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"player_archer_shot",
+  "parent":{
+    "name":"Scripts",
+    "path":"folders/Objects/Entities/Players/Archer/Scripts.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

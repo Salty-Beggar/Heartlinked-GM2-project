@@ -1,0 +1,3 @@
+function ManagerStruct() constructor {
+
+}

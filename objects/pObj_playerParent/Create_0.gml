@@ -9,16 +9,7 @@ lastDirection = 0;
 PhysicsMonomanager.assignInterface(self, DEFAULT_FRICTION);
 HealthIFMonomanager.assignInterface_noHealth(self, PartyManager.hlthIfReceiveDamageFuncDefault);
 
-movement = {
-	_p: other,
-	canBeDoneStack: 0,
-	maxSpd: 2,
-	acc: 1,
-	step: function() {
-		if (_p.isControlled && canBeDoneStack == 0 && INPUT_VALUE_COMMAND.joystick1.isBeingPressed())
-			PhysicsMonomanager.targetMaxSpeedToDirection(_p.ifPhysics, maxSpd, acc, INPUT_VALUE_COMMAND.joystick1.returnDirection());
-	}
-}
+movement = new MemberMovement(self);
 
 applyPhysics = function() {
 	PhysicsMonomanager.applyCollision(ifPhysics);

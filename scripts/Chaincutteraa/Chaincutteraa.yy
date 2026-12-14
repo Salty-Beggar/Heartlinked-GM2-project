@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"Chaincutteraa",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"Chaincutteraa",
+  "parent":{
+    "name":"Chaincutter",
+    "path":"folders/Scripts/Party/Members/Chaincutter.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

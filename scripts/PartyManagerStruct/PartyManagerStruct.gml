@@ -1,0 +1,3 @@
+function PartyManagerStruct() : ManagerStruct() constructor {
+	
+}

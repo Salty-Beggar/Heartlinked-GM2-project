@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"MemberMovement",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"MemberMovement",
+  "parent":{
+    "name":"Members",
+    "path":"folders/Scripts/Party/Members.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"EntitySample",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"EntitySample",
+  "parent":{
+    "name":"Entity",
+    "path":"folders/Scripts/Entity.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

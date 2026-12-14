@@ -68,6 +68,7 @@ slashCombo = {
 			instI.deflect(_p.slash.direction);
 			audio_play_sound(snd_bulletDeflection, 0, false, 1.0, 0, 0.9+random(0.2));
 		}else if (object_get_parent(instI.object_index) == pObj_enemyParent) {
+			
 			PhysicsMonomanager.setHSpeed(_p.ifPhysics, 0);
 			PhysicsMonomanager.setVSpeed(_p.ifPhysics, 0);
 			PhysicsMonomanager.applyKnockback(instI.ifPhysics, slashKnockback[comboIndex], _p.slash.direction);
@@ -78,6 +79,11 @@ slashCombo = {
 				STUN_UNIT*2
 			);
 			// EnemySubmanager.stunEnemyTemporary(instI, 80);
+			if (comboIndex == 2 && InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.primary)) {
+				_p.chainsawSlash.start();
+				_p.slash.stop();
+				_p.slashCombo.stop();
+			}
 		}else {
 			HealthIFMonomanager.instReceiveDamage(instI, slashDmg[comboIndex]);
 		}
@@ -273,6 +279,7 @@ chainsawSlash = {
 	staminaCost: 2.75,
 	
 	slashHitFunction: function(instI) {
+		if (EntityManager.instEntityHasTag(instI, ENTITY_TAG.partyMember)) return;
 		var curRatio = _p.heat.value/_p.heat.valueMax;
 		curRatio = 1;
 		EnemySubmanager.damageEnemy(instI, dmg);
@@ -353,6 +360,17 @@ chainsawSlash = {
 				}
 			}
 			
+			if (InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.primary)) {
+				show_debug_message("Starting it");
+				if (!cycle.isBeingDone) {
+					if (MEMBER_TYPE.chaincutter.stamina >= staminaCost) {
+						MEMBER_TYPE.chaincutter.stamina -= staminaCost;
+						start();
+						show_debug_message("Starting it");
+					}
+				}
+			}
+			
 			animationSpeedCur++;
 			if (animationSpeedCur == animationSpeed) {
 				animationSpeedCur = 0;
@@ -363,7 +381,7 @@ chainsawSlash = {
 			}
 		}
 		
-		if (isDissipationWindow) {
+		/*if (isDissipationWindow) {
 			dissipationWindowFramesCur++;
 			if (dissipationWindowFramesCur == dissipationWindowFrames) isDissipationWindow = false;
 			else {
@@ -372,9 +390,9 @@ chainsawSlash = {
 					_p.flameThrow.startCharge();
 				}
 			}
-		}
+		}*/
 		
-		if (!_p.flameThrow.isCharging && isCharging) {
+		/*if (!_p.flameThrow.isCharging && isCharging) {
 			chargeFramesCur++;
 			if (chargeFramesCur == attackChargeFrames) audio_play_sound(snd_defaultCharge, 0, false, 1.0, 0, 1.0);
 			if (_p.isInputHeld(INPUT_BUTTON_COMMAND.secondary)) {
@@ -392,11 +410,11 @@ chainsawSlash = {
 				// if (chargeFramesCur < attackChargeFrames) _p.flameThrow.start();
 				stopCharge();
 			}
-		}
+		}*/
 		
-		if (!isCharging && _p.isInputHeld(INPUT_BUTTON_COMMAND.secondary)) {
-			startCharge();
-		}
+		// if (!isCharging && _p.isInputHeld(INPUT_BUTTON_COMMAND.secondary)) {
+		// 	startCharge();
+		// }
 	},
 	stop: function() {
 		isBeingDone = false;
@@ -759,7 +777,6 @@ sprint = {
 	stop: function() {
 		_p.slashCombo.canBeDoneStack--;
 		isBeingDone = false;
-		startRecoil();
 	},
 	stopNoRecoil: function() {
 		_p.slashCombo.canBeDoneStack--;
@@ -795,7 +812,7 @@ sprint = {
 			start();
 		}
 		if (isBeingDone) {
-			_p.heat.receiveHeat(heatPerFrame);
+			// _p.heat.receiveHeat(heatPerFrame);
 			if (_p.isInputReleased(INPUT_BUTTON_COMMAND.utility))
 				stop();
 		}

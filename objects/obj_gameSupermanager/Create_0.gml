@@ -301,6 +301,10 @@ InputManager.initializeInputCommands();
 	#macro InterfaceManager global.gameplayManager.interfaceManager
 		#macro INTERFACE_AMOUNT 2
 		#macro INTERFACE_ARR InterfaceManager.interfaceArr
+		enum INTERFACE_TYPE {
+			hlth,
+			physics,
+		}
 		#macro HealthIFMonomanager InterfaceManager.healthInterfaceMonomanager
 			#macro HealthInterface HealthIFMonomanager
 		#macro PhysicsMonomanager InterfaceManager.physicsMonomanager
@@ -1078,7 +1082,9 @@ global.gameplayManager = {
 					logoSpr: logoSprI,
 					
 					isInParty: false,
-					partyIndex: undefined
+					partyIndex: undefined,
+					
+					isInstantiated: false,
 				}
 			}
 			memberTypes = {
@@ -1119,7 +1125,7 @@ global.gameplayManager = {
 		},
 		gameplayStartEvent: function() {
 			setParty([MEMBER_TYPE.chaincutter, MEMBER_TYPE.archer]);
-			setTaggedMember(0);
+			setTaggedMember(MEMBER_TYPE.chaincutter);
 		},
 		quarterStartEvent: function() {
 			// OBSERVATION_TRANSITION002: The tagged member won't be instantiated right after a room enter every time due to cutscenes.
@@ -1129,17 +1135,8 @@ global.gameplayManager = {
 			instance_destroy(pObj_playerParent); // OBSERVATION_PARTY004: Places to refactor when organizing member instantiation code correctly.
 		},
 		stepEvent: function() {
-			for (var i = 0; i < curPartySize; i++) {
-				curParty[i].stamina += 0.00035*curParty[i].staminaMax;
-				if (curParty[i].stamina > curParty[i].staminaMax) curParty[i].stamina = curParty[i].staminaMax;
-			}
-			
-			var nextMember = (taggedMemberIndex+1)%curPartySize;
-			if ( // OBSERVATION_PLAYER007: The member cycling functionality doesn't skip fallen down members, possibly locking the player into a tagged member if there are more than 3.
-				!curParty[nextMember].isDown &&
-				InputManager.isButtonTriggerPressed(INPUT_BUTTON_COMMAND.memberChange)
-			) {
-				combatTagMember(nextMember);
+			if (InputManager.isButtonTriggerReleased(INPUT_BUTTON_COMMAND.memberChange)) {
+				combatTagNextMember();
 			}
 			
 			if (playerIFrames > 0) playerIFrames--;
@@ -1185,14 +1182,33 @@ global.gameplayManager = {
 		#endregion
 		
 		// Member tagging
-		combatTagMember: function(indexI) { // OBSERVATION_PARTY005: add calm mode support for member tagging.
-			setTaggedMember(indexI);
+		combatTagMember: function(memberI) { // OBSERVATION_PARTY005: add calm mode support for member tagging.
 			taggedMemberInst.isControlled = false;
-			swapCombatInstantiateTaggedMember();
+			setTaggedMember(memberI);
+			var prevMemberInst = taggedMemberInst;
+			if (!memberI.isInstantiated)
+				swapCombatInstantiateTaggedMember();
+			else
+				memberI.isControlled = true;
+			prevMemberInst.isControlled = false;
+			if (prevMemberInst.canLeaveStack == 0) {
+				instance_destroy(prevMemberInst);
+			}
 		},
-		setTaggedMember: function(indexI) {
-			taggedMemberIndex = indexI;
-			taggedMember = curParty[indexI];
+		combatTagNextMember: function() {
+			var nextMemberIndex = taggedMemberIndex;
+			do {
+				nextMemberIndex++;
+				nextMemberIndex %= curPartySize;
+			} until (
+				!getMember(nextMemberIndex).isDown
+			);
+			combatTagMember(getMember(nextMemberIndex));
+		},
+		
+		setTaggedMember: function(memberI) {
+			taggedMemberIndex = memberI.partyIndex;
+			taggedMember = memberI;
 		},
 		
 		// Party functions
@@ -1222,6 +1238,9 @@ global.gameplayManager = {
 				addMemberToParty(curMemberItem);
 			}
 		},
+		getMember: function(memberIndexI) {
+			return curParty[memberIndexI];
+		},
 		
 		// Instantiation functions
 		
@@ -1248,47 +1267,12 @@ global.gameplayManager = {
 				taggedMember.entityType,
 				taggedMemberInst.x, taggedMemberInst.y
 			);
-			if (taggedMemberInst.canLeaveStack == 0) instance_destroy(taggedMemberInst);
 			taggedMemberInst = newMemberInst;
 		},
 		
 		#endregion
 		
 		// Member damaging functions
-		damageParty: function(dmgI, extraInfoI, ignoresIFramesI = false) {
-			if (!ignoresIFramesI && (DEBUG_hitIFrames > 0 || playerIFrames > 0)) return false;
-			extraInfoI ??= damagePartyInfo.construct_default();
-			var _e = extraInfoI;
-			if (_e.isAllMemberDmg) {
-				for (var i = 0; i < curPartySize; i++) {
-					damageMember(curParty[i], dmgI);
-				}
-			}else {
-				damageMember(taggedMember, dmgI);
-			}
-			
-			if (_e.isStrong) {
-				DEBUG_hitIFrames = 120;
-			}else {
-				DEBUG_hitIFrames = 60;
-			}
-			audio_play_sound(snd_playerHit, 0, false, 1.0, 0, 1.0);
-			return true;
-		},
-		damagePartyMember: function(memberI, dmgI, extraInfoI, ignoresIFramesI = true) {
-			if (memberI == taggedMember) return damageParty(dmgI, extraInfoI, ignoresIFramesI);
-			var _e = extraInfoI;
-			if (_e.isAllMemberDmg) {
-				for (var i = 0; i < curPartySize; i++) {
-					damageMember(curParty[i], dmgI);
-				}
-			}else {
-				damageMember(memberI, dmgI);
-			}
-			
-			audio_play_sound(snd_playerHit, 0, false, 1.0, 0, 1.0);
-			return true;
-		},
 		damagePartyInfo: {
 			construct_default: function() {
 				return construct();
@@ -1296,7 +1280,8 @@ global.gameplayManager = {
 			construct: function() {
 				return {
 					isStrong: false,
-					isAllMemberDmg: false
+					isAllMemberDmg: false,
+					ignoresIFrames: false,
 				}
 			},
 			append: {
@@ -1308,16 +1293,28 @@ global.gameplayManager = {
 				}
 			}
 		},
-		damageMember: function(memberI, dmgI) {
-			memberI.hlth -= dmgI;
-			if (memberI.hlth <= 0) {
-				fallDownMember(taggedMember);
+		memberReceiveDamage: function(memberI, dmgI, extraInfoI = undefined) {
+			extraInfoI ??= damagePartyInfo.construct_default();
+			var _e = extraInfoI;
+			if (!_e.ignoresIFrames && (DEBUG_hitIFrames > 0 || playerIFrames > 0)) {
+				return false;
 			}
-		},
-		damageMemberInst: function(instI, dmgI, partyDmgExtraInfoI = undefined, hlthDmgExtraInfoI = {}, damagesNonTaggedI = false) {
-			if (!damagesNonTaggedI && instI != TAGGED_MEMBER_INST) return false;
-			hlthDmgExtraInfoI.partyDmgExtraInfo = partyDmgExtraInfoI;
-			HealthIFMonomanager.instReceiveDamage(instI, dmgI, hlthDmgExtraInfoI);
+			var damagedMembers = [memberI];
+			if (_e.isAllMemberDmg) damagedMembers = curParty;
+			for (var i = 0; i < array_length(damagedMembers); i++) {
+				var curMember = damagedMembers[i];
+				curMember.hlth -= dmgI;
+				if (curMember.hlth <= 0) {
+					fallDownMember(taggedMember);
+				}
+			}
+			
+			if (_e.isStrong) {
+				DEBUG_hitIFrames = 120;
+			}else {
+				DEBUG_hitIFrames = 60;
+			}
+			audio_play_sound(snd_playerHit, 0, false, 1.0, 0, 1.0);
 			return true;
 		},
 		fallDownMember: function(memberI) {
@@ -1331,11 +1328,41 @@ global.gameplayManager = {
 			}
 			// OBSERVATION_PARTY001: Make there be a game over. If the last remaining member dies, it won't do anything.
 		},
+		damageMemberInst: function(instI, dmgI, partyDmgExtraInfoI = undefined, hlthDmgExtraInfoI = {}, damagesNonTaggedI = false) {
+			if (!damagesNonTaggedI && instI.memberType != taggedMember) return false;
+			hlthDmgExtraInfoI.partyDmgExtraInfo = partyDmgExtraInfoI;
+			HealthIFMonomanager.instReceiveDamage(instI, dmgI, hlthDmgExtraInfoI);
+			return true;
+		},
 		hlthIfReceiveDamageFuncDefault: function(instI, dmgI, extraInfoI = undefined) {
 			extraInfoI ??= {
 				partyDmgExtraInfo: damagePartyInfo.construct_default()
 			}
-			damageParty(dmgI, extraInfoI.partyDmgExtraInfo);
+			if (!struct_exists(extraInfoI, "partyDmgExtraInfo"))
+				extraInfoI.partyDmgExtraInfo = damagePartyInfo.construct_default();
+			memberReceiveDamage(instI.memberType, dmgI, extraInfoI.partyDmgExtraInfo);
+		},
+		
+		// Stamina functions
+		memberConsumeStamina: function(memberI, staminaI) {
+			memberI.stamina -= staminaI;
+			if (memberI.stamina < 0) memberI.stamina = 0;
+		},
+		memberRecoverStamina: function(memberI, staminaI) {
+			memberI.stamina += staminaI;
+			if (memberI.stamina > memberI.staminaMax)
+				memberI.stamina = memberI.staminaMax;
+		},
+		partyMembersRecoverStamina: function(staminaI, srcMemberI = undefined, srcMemberStaminaI = undefined) {
+			for (var i = 0; i < curPartySize; i++) {
+				var curMember = getMember(i);
+				memberRecoverStamina(curMember, (curMember != srcMemberI)
+					? staminaI
+					: srcMemberStaminaI);
+			}
+		},
+		memberHasStamina: function(memberI, staminaI) {
+			return memberI.stamina >= staminaI;
 		},
 		
 		DEBUG_drawSelfDefault: function(instI) { // OBSERVATION_PLAYER008: Debug self drawing function in here.
@@ -1364,6 +1391,8 @@ global.gameplayManager = {
 				HealthIFMonomanager,
 				PhysicsMonomanager
 			];
+			interfaceArr[INTERFACE_TYPE.hlth] = HealthIFMonomanager;
+			interfaceArr[INTERFACE_TYPE.physics] = PhysicsMonomanager;
 		},
 		
 		interfaceArr: array_create(INTERFACE_AMOUNT, undefined),
@@ -1671,7 +1700,7 @@ global.gameplayManager = {
 					entityTypes.member_chaincutter = createEntityType(
 						"Member Chaincutter",
 						[ENTITY_TAG.partyMember],
-						obj_playerChaincutter,
+						obj_playerChaincutterNew,
 						QUARTER_LAYER.instances
 					);
 					entityTypes.projectile_chaincutterFire = createEntityType(
@@ -1684,7 +1713,7 @@ global.gameplayManager = {
 					entityTypes.member_archer = createEntityType(
 						"Member Archer",
 						[ENTITY_TAG.partyMember],
-						obj_playerArcher,
+						obj_playerArcherNew,
 						QUARTER_LAYER.instances
 					);
 					entityTypes.projectile_archerArrow = createEntityType(
@@ -1717,7 +1746,7 @@ global.gameplayManager = {
 					obj_enemyBear,
 					QUARTER_LAYER.instances
 				);
-				EnemySubmanager.entityTypeAppendEnemy(entityTypes.enemy_bear, 8);
+				EnemySubmanager.entityTypeAppendEnemy(entityTypes.enemy_bear, 26);
 			
 				entityTypes.enemy_mage = createEntityType(
 					"Enemy Mage",
@@ -2478,6 +2507,9 @@ global.gameplayManager = {
 		}
 	},
 	
+	/*
+	@ACTION_ASSET_MANAGER
+	*/
 	actionAssetSubmanager: {
 		slash: {
 			construct: function(instI) {

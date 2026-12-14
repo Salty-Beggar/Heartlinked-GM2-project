@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"PartyManagerStruct",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"PartyManagerStruct",
+  "parent":{
+    "name":"Party",
+    "path":"folders/Scripts/Party.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

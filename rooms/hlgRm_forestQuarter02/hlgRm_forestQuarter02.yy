@@ -62,6 +62,7 @@
     {"name":"inst_4CA5F22E","path":"rooms/hlgRm_forestQuarter02/hlgRm_forestQuarter02.yy",},
     {"name":"inst_72A7C20F","path":"rooms/hlgRm_forestQuarter02/hlgRm_forestQuarter02.yy",},
     {"name":"inst_34F586A7","path":"rooms/hlgRm_forestQuarter02/hlgRm_forestQuarter02.yy",},
+    {"name":"inst_60D0BF8A","path":"rooms/hlgRm_forestQuarter02/hlgRm_forestQuarter02.yy",},
   ],
   "isDnd":false,
   "layers":[
@@ -154,6 +155,7 @@
             {"$GMOverriddenProperty":"v1","%Name":"","name":"","objectId":{"name":"hlgPObj_detectorEvent","path":"objects/hlgPObj_detectorEvent/hlgPObj_detectorEvent.yy",},"propertyId":{"name":"firedEvents","path":"objects/hlgPObj_detectorEvent/hlgPObj_detectorEvent.yy",},"resourceType":"GMOverriddenProperty","resourceVersion":"2.0","value":"[inst_12600A3C]",},
             {"$GMOverriddenProperty":"v1","%Name":"","name":"","objectId":{"name":"hlgPObj_detectorEvent","path":"objects/hlgPObj_detectorEvent/hlgPObj_detectorEvent.yy",},"propertyId":{"name":"firedEvents_isHorde","path":"objects/hlgPObj_detectorEvent/hlgPObj_detectorEvent.yy",},"resourceType":"GMOverriddenProperty","resourceVersion":"2.0","value":"[true]",},
           ],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":6.0,"x":384.0,"y":384.0,},
+        {"$GMRInstance":"v4","%Name":"inst_60D0BF8A","colour":4294967295,"frozen":false,"hasCreationCode":false,"ignore":false,"imageIndex":0,"imageSpeed":1.0,"inheritCode":false,"inheritedItemId":null,"inheritItemSettings":false,"isDnd":false,"name":"inst_60D0BF8A","objectId":{"name":"hlgObj_collision","path":"objects/hlgObj_collision/hlgObj_collision.yy",},"properties":[],"resourceType":"GMRInstance","resourceVersion":"2.0","rotation":0.0,"scaleX":1.0,"scaleY":4.0,"x":384.0,"y":224.0,},
       ],"layers":[],"name":"Instances_1","properties":[],"resourceType":"GMRInstanceLayer","resourceVersion":"2.0","userdefinedDepth":false,"visible":true,},
     {"$GMRBackgroundLayer":"","%Name":"Background","animationFPS":30.0,"animationSpeedType":0,"colour":4294967295,"depth":1100,"effectEnabled":true,"effectType":null,"gridX":32,"gridY":32,"hierarchyFrozen":false,"hspeed":0.0,"htiled":true,"inheritLayerDepth":false,"inheritLayerSettings":false,"inheritSubLayers":true,"inheritVisibility":true,"layers":[],"name":"Background","properties":[],"resourceType":"GMRBackgroundLayer","resourceVersion":"2.0","spriteId":{"name":"spr_debugBackgroudn","path":"sprites/spr_debugBackgroudn/spr_debugBackgroudn.yy",},"stretch":false,"userdefinedAnimFPS":false,"userdefinedDepth":false,"visible":true,"vspeed":0.0,"vtiled":true,"x":0,"y":0,},
   ],

@@ -30,6 +30,6 @@ if (slash.isBeingDone) {
 
 slashCombo.step();
 sprintSlash.step();
-//chainsawSlash.step();
+chainsawSlash.step();
 
 heat.step();
