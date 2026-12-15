@@ -1328,7 +1328,7 @@ global.gameplayManager = {
 			}
 			// OBSERVATION_PARTY001: Make there be a game over. If the last remaining member dies, it won't do anything.
 		},
-		damageMemberInst: function(instI, dmgI, partyDmgExtraInfoI = undefined, hlthDmgExtraInfoI = {}, damagesNonTaggedI = false) {
+		memberInstReceiveDamage: function(instI, dmgI, partyDmgExtraInfoI = undefined, hlthDmgExtraInfoI = {}, damagesNonTaggedI = false) {
 			if (!damagesNonTaggedI && instI.memberType != taggedMember) return false;
 			hlthDmgExtraInfoI.partyDmgExtraInfo = partyDmgExtraInfoI;
 			HealthIFMonomanager.instReceiveDamage(instI, dmgI, hlthDmgExtraInfoI);
@@ -1678,6 +1678,7 @@ global.gameplayManager = {
 				return {
 					name: nameI,
 					tags: tagsI,
+					instMap: ds_map_create(),
 					defaultObj: defaultObjI,
 					defaultSpr: object_get_sprite(defaultObjI), // OBSERVATION_ENTITY008: What if the entity has a different drawing for default?
 					defaultLayer: defaultLayerI,
@@ -1687,7 +1688,11 @@ global.gameplayManager = {
 					constructMapInfoExtra: defaultConstructMapInfoExtraFunc,
 					isEnemy: false,
 					isTriggerable: false,
-					triggerFunction: undefined
+					triggerFunction: undefined,
+					
+					returnInstances: function() {
+						return ds_map_keys_to_array(instMap);
+					},
 				}
 			}
 			
@@ -1875,6 +1880,9 @@ global.gameplayManager = {
 			#endregion
 			
 		},
+		cleanupEntityTypes: function() {
+			// OBSERVATION_ENTITY001: You must delete the ds map in each entity type on gameplay end.
+		},
 		
 		instantiateEntity: function(typeI, xI, yI, structI = {}, instantiateInfoI = {}, blueprintI = undefined) {
 			structI.effectResistance = array_create(EFFECT_TYPE_AMOUNT, 0);
@@ -1885,11 +1893,15 @@ global.gameplayManager = {
 			structI.effectInfo = array_create(EFFECT_TYPE_AMOUNT, {});
 			structI.blueprint = blueprintI;
 			structI.entityType = typeI;
+			
 			var newInst = typeI.instantiate(typeI, xI, yI, structI, instantiateInfoI);
+			
+			ds_map_add(structI.entityType.instMap, newInst.id, undefined);
 			var curTags = typeI.tags;
 			for (var i = 0; i < array_length(curTags); i++) {
 				ds_map_add(tagMapArr[curTags[i]], newInst.id, undefined);
 			}
+			
 			return newInst;
 		},
 		defaultInstantiateFunc: function(typeI, xI, yI, structI, instantiateInfoI) {
@@ -1902,6 +1914,7 @@ global.gameplayManager = {
 			return {};
 		},
 		entityBaseDestroyEvent: function(instI) {
+			ds_map_delete(instI.entityType.instMap, instI.id);
 			var curTags = instI.entityType.tags;
 			for (var i = 0; i < array_length(curTags); i++) {
 				ds_map_delete(tagMapArr[curTags[i]], instI.id);
@@ -1920,67 +1933,6 @@ global.gameplayManager = {
 		},
 		
 		createEvent: function() {
-			function EntitySample() constructor {
-				_entityTags = [];
-				_noEntityTags = [];
-				_entityTypes = [];
-				_interfaces = [];
-				entityTags = function() {
-					for (var i = 0; i < argument_count; i++) {
-						array_push(_entityTags, argument[i]);
-					}
-					return self;
-				}
-				noEntityTags = function() {
-					for (var i = 0; i < argument_count; i++) {
-						array_push(_noEntityTags, argument[i]);
-					}
-					return self;
-				}
-				interfaces = function() {
-					for (var i = 0; i < argument_count; i++) {
-						array_push(_interfaces, argument[i]);
-					}
-					return self;
-				}
-				includesEntityType = function(entityTypeI) { // Doesn't count interfaces
-					for (var i = 0; i < array_length(_noEntityTags); i++) {
-						if (entityTypeHasTag(entityTypeI, _noEntityTags[i]))
-							return false;
-					}
-					
-					for (var i = 0; i < array_length(_entityTags); i++) {
-						if (entityTypeHasTag(entityTypeI, _entityTags[i]))
-							return true;
-					}
-					for (var i = 0; i < array_length(_entityTypes); i++) {
-						if (entityTypeI == _entityTypes[i])
-							return true;
-					}
-					return false;
-				}
-				includesInst = function(instI) {
-					var curEntityType = instI.entityType;
-					for (var i = 0; i < array_length(_noEntityTags); i++) {
-						if (EntityManager.entityTypeHasTag(curEntityType, _noEntityTags[i]))
-							return false;
-					}
-					
-					for (var i = 0; i < array_length(_entityTags); i++) {
-						if (EntityManager.entityTypeHasTag(curEntityType, _entityTags[i]))
-							return true;
-					}
-					for (var i = 0; i < array_length(_entityTypes); i++) {
-						if (curEntityType == _entityTypes[i])
-							return true;
-					}
-					for (var i = 0; i < INTERFACE_AMOUNT; i++) {
-						if (INTERFACE_ARR[i].hasInterface(instI))
-							return true;
-					}
-					return false;
-				}
-			}
 			initializeEntityTypes();
 			enemySubmanager.createEvent();
 			effectSubmanager.createEvent();
@@ -1996,85 +1948,13 @@ global.gameplayManager = {
 			tagMapArr[ENTITY_TAG.partyMember] = ds_map_create();
 		},
 		
-		constructInstTargetList: function(entityTagsI, entityTypesI, interfaceMapsI, objectIndexesI) {
-			return {
-				entityTags: entityTagsI ?? [],
-				entityTypes: entityTypesI ?? [],
-				interfaceMaps: interfaceMapsI ?? [],
-				objectIndexes: objectIndexesI ?? [],
-				deletedMap: ds_map_create()
-			}
+		tagReturnInstances: function(tagI) {
+			return ds_map_keys_to_array(tagMapArr[tagI]);
 		},
-		cleanupInstTargetList: function(targetListI) {
-			ds_map_destroy(targetListI.deletedMap);
-		},
-		instTargetListForeach: function(targetListI, functionI, extraInfoI = {}) {
-			var traversedMap = ds_map_create();
-			for (var i = 0; i < array_length(targetListI.entityTags); i++) {
-				var curTag = targetListI.entityTags[i];
-				var curMapKeys = ds_map_keys_to_array(tagMapArr[curTag]);
-				for (var j = 0; j < ds_map_size(tagMapArr[curTag]); j++) {
-					var curInst = curMapKeys[j];
-					if (!instance_exists(curInst) ||
-						ds_map_exists(traversedMap, curInst.id) || 
-						ds_map_exists(targetListI.deletedMap, curInst.id)) 
-						continue;
-					
-					curInst._targetListRemoved = false;
-					functionI(curInst, extraInfoI);
-					if (!instance_exists(curInst)) continue;
-					if (curInst._targetListRemoved) {
-						ds_map_add(targetListI.deletedMap, curInst.id, pointer_null);
-					}
-					ds_map_add(traversedMap, curInst.id, pointer_null);
-				}
-			}
-			for (var i = 0; i < array_length(targetListI.interfaceMaps); i++) {
-				var curInterfaceMap = targetListI.interfaceMaps[i];
-				var curMapKeys = ds_map_keys_to_array(curInterfaceMap);
-				for (var j = 0; j < ds_map_size(curInterfaceMap); j++) {
-					
-					var curInst = curInterfaceMap[?curMapKeys[j]].instance;
-					if (!instance_exists(curInst) ||
-						ds_map_exists(traversedMap, curInst.id) || 
-						ds_map_exists(targetListI.deletedMap, curInst.id)) 
-						continue;
-					
-					curInst._targetListRemoved = false;
-					functionI(curInst, extraInfoI);
-					if (!instance_exists(curInst)) continue;
-					if (curInst._targetListRemoved) {
-						ds_map_add(targetListI.deletedMap, curInst.id, pointer_null);
-					}
-					ds_map_add(traversedMap, curInst.id, pointer_null);
-				}
-			}
-			for (var i = 0; i < array_length(targetListI.objectIndexes); i++) {
-				var curObject = targetListI.objectIndexes[i];
-				for (var j = 0; j < instance_number(curObject); j++) {
-					
-					var curInst = instance_find(curObject, j);
-					if (!instance_exists(curInst) ||
-						ds_map_exists(traversedMap, curInst.id) || 
-						ds_map_exists(targetListI.deletedMap, curInst.id)) 
-						continue;
-					
-					curInst._targetListRemoved = false;
-					functionI(curInst, extraInfoI);
-					if (!instance_exists(curInst)) continue;
-					if (curInst._targetListRemoved) {
-						ds_map_add(targetListI.deletedMap, curInst.id, pointer_null);
-					}
-					ds_map_add(traversedMap, curInst.id, pointer_null);
-				}
-			}
-			ds_map_destroy(traversedMap);
-		},
-		instTargetListRemove: function(instI) {
-			with (instI) {
-				_targetListRemoved = true;
-			}
-		},
+		
+		// constructInstTargetList: function(entityTagsI, entityTypesI, interfaceMapsI, objectIndexesI) {
+		// cleanupInstTargetList: function(targetListI) {
+		// instTargetListForeach: function(targetListI, functionI, extraInfoI = {}) {
 		
 		#region Blueprint
 		
@@ -2183,7 +2063,7 @@ global.gameplayManager = {
 				#region Stun
 					effectTypes[EFFECT_TYPE.stun] = constructType(
 						"Stun", false,
-						new EntityManager.EntitySample().entityTags(ENTITY_TAG.enemy, ENTITY_TAG.partyMember)
+						new EntitySample().entityTags(ENTITY_TAG.enemy, ENTITY_TAG.partyMember)
 					);
 					effectTypes[EFFECT_TYPE.stun].effectStartEvent = function(instI) {
 						instI.isStunned = true;
@@ -2204,7 +2084,7 @@ global.gameplayManager = {
 				#region Burn
 					effectTypes[EFFECT_TYPE.burn] = constructType(
 						"Burn", false,
-						new EntityManager.EntitySample().interfaces(HealthInterface).noEntityTags(ENTITY_TAG.partyMember)
+						new EntitySample().interfaces(HealthInterface).noEntityTags(ENTITY_TAG.partyMember)
 					);
 					effectTypes[EFFECT_TYPE.burn].effectStartEvent = function(instI) {
 						with (instI) {
@@ -2248,7 +2128,7 @@ global.gameplayManager = {
 				#region
 					effectTypes[EFFECT_TYPE.zap] = constructType(
 						"zap", true,
-						new EntityManager.EntitySample().interfaces(HealthInterface).noEntityTags(ENTITY_TAG.partyMember)
+						new EntitySample().interfaces(HealthInterface).noEntityTags(ENTITY_TAG.partyMember)
 					);
 					effectTypes[EFFECT_TYPE.zap].drawEvent = function(instI) {
 						draw_sprite(spr_enemyElectrified, irandom(3), instI.x, instI.y);

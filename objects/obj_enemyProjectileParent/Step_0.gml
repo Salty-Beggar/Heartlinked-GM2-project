@@ -9,7 +9,7 @@ PhysicsMonomanager.applySpeed(ifPhysics);
 
 if (place_meeting(x, y, TAGGED_MEMBER_INST)) {
 	instance_destroy();
-	PartyManager.damageMemberInst(TAGGED_MEMBER_INST, dmg);
+	PartyManager.memberInstReceiveDamage(TAGGED_MEMBER_INST, dmg);
 }
 
 if (place_meeting(x, y, obj_collision)) {

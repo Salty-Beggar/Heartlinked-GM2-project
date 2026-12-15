@@ -58,4 +58,28 @@ function EntitySample() constructor {
 		}
 		return false;
 	}
+	returnInstArr = function() {
+		var instArr = [];
+		for (var i = 0; i < array_length(_entityTypes); i++) {
+			var currEntityType = _entityTypes[i];
+			instArr = array_union(instArr, currEntityType.returnInstances());
+		}
+		for (var i = 0; i < array_length(_entityTags); i++) {
+			var currEntityTag = _entityTags[i];
+			instArr = array_union(instArr, EntityManager.tagReturnInstances(currEntityTag));
+		}
+		for (var i = 0; i < array_length(_interfaces); i++) {
+			var currInterface = _interfaces[i];
+			instArr = array_union(instArr, currInterface.returnInstances());
+		}
+		
+		for (var i = 0; i < array_length(_noEntityTags); i++) {
+			var currEntityTag = _noEntityTags[i];
+			instArr = array_filter(instArr, function(instI) {
+				return !EntityManager.instEntityHasTag(instI, currEntityTag);
+			});
+		}
+		
+		return instArr;
+	}
 }

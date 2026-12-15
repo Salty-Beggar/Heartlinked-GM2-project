@@ -116,7 +116,7 @@ attack = {
 	
 	slashHitFunction: function(instI) {
 		if (instI.id == TAGGED_MEMBER_INST.id)
-			PartyManager.damageMemberInst(instI, dmg)
+			PartyManager.memberInstReceiveDamage(instI, dmg)
 	},
 	
 	startCooldown: function() {

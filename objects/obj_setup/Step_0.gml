@@ -1,6 +1,7 @@
 /// @description Insert description here
 // You can write your code in this editor
 
+#macro len array_length
+
 QuarterConstructionSubmanager.startQuarterConstruction();
-show_debug_message("COCKKKKKKKKK");
 instance_destroy();
