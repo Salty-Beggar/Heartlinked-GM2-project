@@ -14,6 +14,9 @@ isStunned = false;
 
 HealthIFMonomanager.assignInterface(self, entityType.baseMaxHlth);
 ifHlth.onDeath = EnemySubmanager.ifHlthOnDeathDefaultFunc;
+ifHlth.receiveDamageExtra = function(instI, dmgI, extraInfoI) {
+	audio_play_sound_at(snd_enemyHit, 0, 0, 0, 100, 0, 1, false, 0, 0.3, 0, 0.8+random(0.3));
+}
 
 effectResistance[EFFECT_TYPE.stun] = STUN_UNIT;
 

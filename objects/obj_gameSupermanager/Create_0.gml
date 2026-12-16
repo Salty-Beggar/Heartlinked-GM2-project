@@ -351,8 +351,8 @@ global.gameplayManager = {
 	isInGameplay: false,
 	createEvent: function() {
 		cameraManager.createEvent();
-		entityManager.createEvent();
 		partyManager.createEvent();
+		entityManager.createEvent();
 		quarterManager.createEvent();
 		eventManager.createEvent();
 		interfaceManager.createEvent();
@@ -1070,9 +1070,9 @@ global.gameplayManager = {
 		memberTypeAmount: 3,
 		memberTypes: undefined,
 		initializeMemberTypes: function() {
-			var constructMemberType = function(entityTypeI, hlthI, logoSprI) {
+			var constructMemberType = function(hlthI, logoSprI) {
 				return {
-					entityType: entityTypeI,
+					entityType: undefined,
 					hlth: hlthI,
 					hlthMax: hlthI,
 					isDown: false,
@@ -1088,14 +1088,11 @@ global.gameplayManager = {
 				}
 			}
 			memberTypes = {
-				chaincutter: constructMemberType(ENTITY_TYPE.member_chaincutter, 80, spr_playerChaincutterLogo),
-				archer: constructMemberType(ENTITY_TYPE.member_archer, 60, spr_playerArcherLogo),
-				cryomancer: constructMemberType(ENTITY_TYPE.member_cryomancer, 60, spr_playerCryomancerLogo)
+				chaincutter: constructMemberType(80, spr_playerChaincutterLogo),
+				archer: constructMemberType(60, spr_playerArcherLogo),
+				cryomancer: constructMemberType(60, spr_playerCryomancerLogo)
 			}
 		},
-		
-		playerIFrames: 0,
-		DEBUG_hitIFrames: 0, // OBSERVATION_PLAYER006
 		
 		createEvent: function() {
 			initializeMemberTypes();
@@ -1138,9 +1135,6 @@ global.gameplayManager = {
 			if (InputManager.isButtonTriggerReleased(INPUT_BUTTON_COMMAND.memberChange)) {
 				combatTagNextMember();
 			}
-			
-			if (playerIFrames > 0) playerIFrames--;
-			if (DEBUG_hitIFrames > 0) DEBUG_hitIFrames--;
 		},
 		
 		#region Hologram
@@ -1241,6 +1235,16 @@ global.gameplayManager = {
 		getMember: function(memberIndexI) {
 			return curParty[memberIndexI];
 		},
+		memberDefaultConstructStructFunc: function(entityTypeI, structI) {
+			structI.memberType = entityTypeI.memberType;
+		},
+		entityTypeAppendMember: function(entityTypeI, memberTypeI) {
+			memberTypeI.entityType = entityTypeI;
+			
+			entityTypeI.isMember = true;
+			entityTypeI.memberType = memberTypeI;
+			entityTypeI.constructStructFunc = memberDefaultConstructStructFunc;
+		},
 		
 		// Instantiation functions
 		
@@ -1281,7 +1285,7 @@ global.gameplayManager = {
 				return {
 					isStrong: false,
 					isAllMemberDmg: false,
-					ignoresIFrames: false,
+					ignoresDodgeIFrames: false,
 				}
 			},
 			append: {
@@ -1296,9 +1300,6 @@ global.gameplayManager = {
 		memberReceiveDamage: function(memberI, dmgI, extraInfoI = undefined) {
 			extraInfoI ??= damagePartyInfo.construct_default();
 			var _e = extraInfoI;
-			if (!_e.ignoresIFrames && (DEBUG_hitIFrames > 0 || playerIFrames > 0)) {
-				return false;
-			}
 			var damagedMembers = [memberI];
 			if (_e.isAllMemberDmg) damagedMembers = curParty;
 			for (var i = 0; i < array_length(damagedMembers); i++) {
@@ -1308,31 +1309,17 @@ global.gameplayManager = {
 					fallDownMember(taggedMember);
 				}
 			}
-			
-			if (_e.isStrong) {
-				DEBUG_hitIFrames = 120;
-			}else {
-				DEBUG_hitIFrames = 60;
-			}
 			audio_play_sound(snd_playerHit, 0, false, 1.0, 0, 1.0);
 			return true;
 		},
 		fallDownMember: function(memberI) {
 			memberI.isDown = true;
-			if (memberI == taggedMember) for (var i = 0; i < curPartySize; i++) {
-				var curItem = curParty[i];
-				if (!curItem.isDown) {
-					combatTagMember(i);
-					break;
-				}
-			}
+			combatTagNextMember();
 			// OBSERVATION_PARTY001: Make there be a game over. If the last remaining member dies, it won't do anything.
 		},
-		memberInstReceiveDamage: function(instI, dmgI, partyDmgExtraInfoI = undefined, hlthDmgExtraInfoI = {}, damagesNonTaggedI = false) {
-			if (!damagesNonTaggedI && instI.memberType != taggedMember) return false;
+		memberInstReceiveDamage: function(instI, dmgI, partyDmgExtraInfoI = undefined, hlthDmgExtraInfoI = {}) {
 			hlthDmgExtraInfoI.partyDmgExtraInfo = partyDmgExtraInfoI;
 			HealthIFMonomanager.instReceiveDamage(instI, dmgI, hlthDmgExtraInfoI);
-			return true;
 		},
 		hlthIfReceiveDamageFuncDefault: function(instI, dmgI, extraInfoI = undefined) {
 			extraInfoI ??= {
@@ -1340,7 +1327,18 @@ global.gameplayManager = {
 			}
 			if (!struct_exists(extraInfoI, "partyDmgExtraInfo"))
 				extraInfoI.partyDmgExtraInfo = damagePartyInfo.construct_default();
-			memberReceiveDamage(instI.memberType, dmgI, extraInfoI.partyDmgExtraInfo);
+			
+			var _e = extraInfoI;
+			if (
+				instI.damageIFrames == 0 &&
+				(
+					instI.dodgeIFrames == 0 &&
+					!_e.ignoresDodgeIFrames
+				)
+			) {
+				memberReceiveDamage(instI.memberType, dmgI, extraInfoI.partyDmgExtraInfo);
+				instI.riseDamageIFrames(DAMAGE_I_FRAMES_UNIT);
+			}
 		},
 		
 		// Stamina functions
@@ -1366,11 +1364,11 @@ global.gameplayManager = {
 		},
 		
 		DEBUG_drawSelfDefault: function(instI) { // OBSERVATION_PLAYER008: Debug self drawing function in here.
-			if (DEBUG_hitIFrames % 4 <= 1) draw_sprite_ext(
+			if (instI.damageIFrames % 4 <= 1) draw_sprite_ext(
 				instI.sprite_index, 0, instI.x, instI.y,
 				1.0, 1.0,
 				0, c_white,
-				(DEBUG_hitIFrames == 0 && playerIFrames > 0) ? 0.5 : 1.0
+				(instI.damageIFrames == 0 && instI.dodgeIFrames > 0) ? 0.5 : 1.0
 			);
 		},
 		
@@ -1515,6 +1513,10 @@ global.gameplayManager = {
 			},
 			setVSpeed: function(physicsI, spdI) {
 				physicsI.vSpd = spdI;
+			},
+			setSpeedToDirection: function(physicsI, spdI, dirI) {
+				setHSpeed(physicsI, dcos(dirI)*spdI);
+				setVSpeed(physicsI, -dsin(dirI)*spdI);
 			},
 			addHSpeed: function(physicsI, spdAddI) {
 				physicsI.hSpd += spdAddI;
@@ -1683,6 +1685,7 @@ global.gameplayManager = {
 					defaultSpr: object_get_sprite(defaultObjI), // OBSERVATION_ENTITY008: What if the entity has a different drawing for default?
 					defaultLayer: defaultLayerI,
 					instantiate: defaultInstantiateFunc,
+					constructStructFunc: undefined,
 					extraInstantiateFunc: undefined,
 					constructIntantiationInfo: constructIntantiationInfoFuncI,
 					constructMapInfoExtra: defaultConstructMapInfoExtraFunc,
@@ -1707,6 +1710,10 @@ global.gameplayManager = {
 						[ENTITY_TAG.partyMember],
 						obj_playerChaincutterNew,
 						QUARTER_LAYER.instances
+					);
+					PartyManager.entityTypeAppendMember(
+						entityTypes.member_chaincutter,
+						MEMBER_TYPE.chaincutter,
 					);
 					entityTypes.projectile_chaincutterFire = createEntityType(
 						"Chaincutter Fire Projectile",
@@ -1905,9 +1912,12 @@ global.gameplayManager = {
 			return newInst;
 		},
 		defaultInstantiateFunc: function(typeI, xI, yI, structI, instantiateInfoI) {
+			if (typeI.constructStructFunc != undefined)
+				typeI.constructStructFunc(typeI, structI, xI, yI, instantiateInfoI);
 			var newInst = instance_create_layer(xI, yI, QuarterManager.layers[typeI.defaultLayer], typeI.defaultObj, structI);
-			if (typeI.extraInstantiateFunc != undefined)
-				typeI.extraInstantiateFunc(xI, yI, structI, instantiateInfoI);
+			if (typeI.extraInstantiateFunc != undefined) {
+				typeI.extraInstantiateFunc(newInst, xI, yI, structI, instantiateInfoI);
+			}
 			return newInst;
 		},
 		defaultConstructMapInfoExtraFunc: function(idI, typeI, xI, yI, structI, extraInfoI) {
@@ -2381,7 +2391,7 @@ global.gameplayManager = {
 			},
 			damageEnemy: function(enemyI, dmgI, extraInfoI = {}) {
 				if (!instance_exists(enemyI)) return;
-				audio_play_sound_at(snd_enemyHit, 0, 0, 0, 100, 0, 1, false, 0, 0.3, 0, 0.8+random(0.3));
+				
 				HealthIFMonomanager.instReceiveDamage(enemyI, dmgI, extraInfoI);
 			}
 		}

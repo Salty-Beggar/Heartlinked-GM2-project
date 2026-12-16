@@ -75,9 +75,9 @@ function EntitySample() constructor {
 		
 		for (var i = 0; i < array_length(_noEntityTags); i++) {
 			var currEntityTag = _noEntityTags[i];
-			instArr = array_filter(instArr, function(instI) {
+			instArr = array_filter(instArr, method({currEntityTag}, function(instI) {
 				return !EntityManager.instEntityHasTag(instI, currEntityTag);
-			});
+			}));
 		}
 		
 		return instArr;

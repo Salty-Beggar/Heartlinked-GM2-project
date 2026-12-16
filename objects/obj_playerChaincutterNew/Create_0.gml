@@ -1,4 +1,4 @@
 // Inherit the parent event
 event_inherited();
 
-initialize(MEMBER_TYPE.chaincutter);
+slashCombo = new ChaincutterSlashCombo(self);

@@ -5,8 +5,8 @@
   "isDnD":false,
   "name":"MemberMovement",
   "parent":{
-    "name":"Members",
-    "path":"folders/Scripts/Party/Members.yy",
+    "name":"Party Member",
+    "path":"folders/Scripts/Entity/Party Member.yy",
   },
   "resourceType":"GMScript",
   "resourceVersion":"2.0",

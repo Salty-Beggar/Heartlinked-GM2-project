@@ -157,7 +157,7 @@ shooting = {
 		if (isDelaying) {
 			delayFramesCur--;
 			var dashForce = 9.4;
-			if (_p.isInputPressed(INPUT_BUTTON_COMMAND.primary, BACKSTAGE_COMMANDS.press)) {
+			if (_p.isInputPressed(INPUT_BUTTON_COMMAND.primary, BACKSTAGE_COMMAND.press)) {
 				PartyManager.playerIFrames = 20;
 				PhysicsMonomanager.setHSpeed(_p.ifPhysics, dcos(_p.lastDirection)*dashForce);
 				PhysicsMonomanager.setVSpeed(_p.ifPhysics, -dsin(_p.lastDirection)*dashForce);

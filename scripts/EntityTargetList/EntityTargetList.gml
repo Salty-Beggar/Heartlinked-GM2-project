@@ -7,9 +7,12 @@ function EntityTargetList() : EntitySample() constructor {
 		var instArr = returnInstArr();
 		for (var i = 0; i < len(instArr); i++) {
 			var currInst = instArr[i];
-			if (ds_map_exists(deletedMap, currInst.id)) continue;
+			if (
+				!instance_exists(currInst)
+				|| ds_map_exists(deletedMap, currInst.id)
+			) continue;
 			var isDeleted = funcI(currInst, extraInfoI);
-			if (isDeleted) {
+			if (instance_exists(currInst) && isDeleted) {
 				ds_map_add(deletedMap, currInst.id, undefined);
 			}
 		}
