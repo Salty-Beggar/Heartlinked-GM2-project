@@ -10,12 +10,29 @@ function MemberMovement(parent) : EntityAction(parent) constructor {
 	function accPush(accI) { array_push(accStack, accI); }
 	function accPop() { array_pop(accStack); }
 	
+	start = function() {
+		isBeingDone = true;
+	}
+	stop = function() {
+		isBeingDone = false;
+	}
 	step = function() {
 		if (
-			_p.isControlled 
-			&& canBeDoneStack == 0
-			&& INPUT_VALUE_COMMAND.joystick1.isBeingPressed()
+			canBeDoneStack == 0
+			&& INPUT_VALUE_COMMAND.joystick1.isHeld()
+			&& !isBeingDone
 		) {
+			start();
+		} else if (
+			(
+				!INPUT_VALUE_COMMAND.joystick1.isHeld()
+				|| canBeDoneStack != 0
+			)
+			&& isBeingDone
+		) {
+			stop();
+		}
+		if (isBeingDone) {
 			var currMaxSpd = array_last(maxSpdStack);
 			var currAcc = array_last(accStack);
 			PhysicsMonomanager.targetMaxSpeedToDirection(

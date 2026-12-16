@@ -361,12 +361,10 @@ chainsawSlash = {
 			}
 			
 			if (InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.primary)) {
-				show_debug_message("Starting it");
 				if (!cycle.isBeingDone) {
 					if (MEMBER_TYPE.chaincutter.stamina >= staminaCost) {
 						MEMBER_TYPE.chaincutter.stamina -= staminaCost;
 						start();
-						show_debug_message("Starting it");
 					}
 				}
 			}

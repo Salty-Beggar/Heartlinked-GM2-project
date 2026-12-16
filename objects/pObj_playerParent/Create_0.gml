@@ -1,10 +1,28 @@
 /// @description Insert description here
-// You can write your code in this editor
+
+lastDirection = 0;
+
+movement = new MemberMovement(self);
+
+#region Control
 
 isControlled = true;
 canLeaveStack = 0;
 
-lastDirection = 0;
+function onControlRelease() {
+	isControlled = false;
+	movement.canBeDoneStack++;
+	onControlReleaseExtra();
+	if (canLeaveStack == 0) {
+		instance_destroy();
+	}
+}
+
+function onControlReleaseExtra() {}
+
+#endregion
+
+#region I-frames
 
 #macro DAMAGE_I_FRAMES_UNIT 120
 dodgeIFrames = 0;
@@ -20,15 +38,17 @@ function riseDamageIFrames(iFramesI) {
 	damageIFrames = max(damageIFrames, iFramesI);
 }
 
+#endregion
+
 PhysicsMonomanager.assignInterface(self, DEFAULT_FRICTION);
 HealthIFMonomanager.assignInterface_noHealth(self, PartyManager.hlthIfReceiveDamageFuncDefault);
-
-movement = new MemberMovement(self);
 
 applyPhysics = function() {
 	PhysicsMonomanager.applyCollision(ifPhysics);
 	PhysicsMonomanager.stepInterface(ifPhysics);
 }
+
+#region Inputs
 
 enum BACKSTAGE_COMMAND {
 	press, hold, notHeld, release, none
@@ -67,3 +87,5 @@ isInputReleased = function(inputCommandI, altCommandI = BACKSTAGE_COMMAND.press)
 	else
 		return inputBackstageTriggered(altCommandI);
 }
+
+#endregion

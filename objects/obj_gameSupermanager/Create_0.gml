@@ -204,7 +204,13 @@ global.inputManager = {
 		#region Value commands
 		
 		inputValueCommands.joystick1 = {
-			isBeingPressed: function() {
+			isPressed: function() {
+				// TODO
+			},
+			isReleased: function() {
+				// TODO
+			},
+			isHeld: function() {
 				return 
 					(InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.right) - InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.left)) != 0 ||
 					(InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.down) - InputManager.isButtonTriggerHeld(INPUT_BUTTON_COMMAND.up)) != 0;
@@ -598,7 +604,6 @@ global.gameplayManager = {
 				}
 				
 				var curUserEvent = ev_user0;
-					show_debug_message(scanEventIndex);
 				switch (scanEventIndex) {
 					case 2: curUserEvent = ev_user1; break;
 					case 3: curUserEvent = ev_user2; break;
@@ -1100,9 +1105,9 @@ global.gameplayManager = {
 		executeQuarterBlueprint: function(quarterIDI, transitionExtraInfoI) {
 			var curQuarter = QuarterManager.getQuarter(quarterIDI);
 			if (transitionExtraInfoI.isFirstRoom) {
-				instantiatePlayer(QuarterManager._DEBUG_initialPlayerX, QuarterManager._DEBUG_initialPlayerY);
+				instantiateTaggedMember(QuarterManager._DEBUG_initialPlayerX, QuarterManager._DEBUG_initialPlayerY);
 			}else {
-				instantiatePlayer(transitionExtraInfoI.spawnX, transitionExtraInfoI.spawnY);
+				instantiateTaggedMember(transitionExtraInfoI.spawnX, transitionExtraInfoI.spawnY);
 			}
 			for (var i = 0; i < array_length(curQuarter.blueprint.player.transitionCollisions); i++) {
 				var curBlueprint = curQuarter.blueprint.player.transitionCollisions[i];
@@ -1175,7 +1180,8 @@ global.gameplayManager = {
 		
 		#endregion
 		
-		// Member tagging
+		#region Member tagging
+		
 		combatTagMember: function(memberI) { // OBSERVATION_PARTY005: add calm mode support for member tagging.
 			taggedMemberInst.isControlled = false;
 			setTaggedMember(memberI);
@@ -1184,10 +1190,7 @@ global.gameplayManager = {
 				swapCombatInstantiateTaggedMember();
 			else
 				memberI.isControlled = true;
-			prevMemberInst.isControlled = false;
-			if (prevMemberInst.canLeaveStack == 0) {
-				instance_destroy(prevMemberInst);
-			}
+			prevMemberInst.onControlRelease();
 		},
 		combatTagNextMember: function() {
 			var nextMemberIndex = taggedMemberIndex;
@@ -1205,7 +1208,30 @@ global.gameplayManager = {
 			taggedMember = memberI;
 		},
 		
-		// Party functions
+		#endregion
+		
+		#region Combat instantiation
+		
+		instantiateTaggedMember: function(xI, yI) {
+			var newMemberInst = EntityManager.instantiateEntity(
+				taggedMember.entityType,
+				xI,
+				yI
+			);
+			taggedMemberInst = newMemberInst;
+		},
+		swapCombatInstantiateTaggedMember: function() {
+			var newMemberInst = EntityManager.instantiateEntity(
+				taggedMember.entityType,
+				taggedMemberInst.x, taggedMemberInst.y
+			);
+			taggedMemberInst = newMemberInst;
+		},
+		
+		#endregion
+		
+		#region Party functions
+		
 		addMemberToParty: function(memberI) {
 			memberI.partyIndex = curPartySize; 
 			memberI.isInParty = true;
@@ -1235,6 +1261,11 @@ global.gameplayManager = {
 		getMember: function(memberIndexI) {
 			return curParty[memberIndexI];
 		},
+		
+		#endregion
+		
+		#region Entity
+		
 		memberDefaultConstructStructFunc: function(entityTypeI, structI) {
 			structI.memberType = entityTypeI.memberType;
 		},
@@ -1244,34 +1275,6 @@ global.gameplayManager = {
 			entityTypeI.isMember = true;
 			entityTypeI.memberType = memberTypeI;
 			entityTypeI.constructStructFunc = memberDefaultConstructStructFunc;
-		},
-		
-		// Instantiation functions
-		
-		#region Combat instantiation
-		
-		instantiatePlayer: function(xI, yI) {
-			var newMemberInst = EntityManager.instantiateEntity(
-				taggedMember.entityType,
-				xI,
-				yI
-			);
-			taggedMemberInst = newMemberInst;
-		},
-		transitionCombatInstantiateTaggedMember: function() {
-			var newMemberInst = EntityManager.instantiateEntity(
-				taggedMember.entityType,
-				QuarterManager._DEBUG_initialPlayerX,
-				QuarterManager._DEBUG_initialPlayerY
-			);
-			taggedMemberInst = newMemberInst;
-		},
-		swapCombatInstantiateTaggedMember: function() {
-			var newMemberInst = EntityManager.instantiateEntity(
-				taggedMember.entityType,
-				taggedMemberInst.x, taggedMemberInst.y
-			);
-			taggedMemberInst = newMemberInst;
 		},
 		
 		#endregion
@@ -1491,6 +1494,9 @@ global.gameplayManager = {
 					vSpd: 0,
 					appliesFrictionStack: 0,
 					friction: frictionI,
+					frictionStack: [],
+					frictionPush: function(frictionI) { array_push(frictionStack, frictionI) },
+					frictionPop: function() { array_pop(frictionStack) },
 					knockbackMultiplier: 1.0,
 					isColliding: false,
 					isFlyingStack: 0,
@@ -1585,7 +1591,10 @@ global.gameplayManager = {
 			
 			// Friction
 			applyFriction: function(physicsI) {
-				if (physicsI.appliesFrictionStack == 0) targetNullSpeed(physicsI, physicsI.friction);
+				if (physicsI.appliesFrictionStack == 0) {
+					var currFriction = array_last(physicsI.frictionStack) ?? physicsI.friction;
+					targetNullSpeed(physicsI, currFriction);
+				}
 			},
 	
 			// Collisions
@@ -1766,7 +1775,7 @@ global.gameplayManager = {
 					obj_enemyMage,
 					QUARTER_LAYER.instances
 				);
-				EnemySubmanager.entityTypeAppendEnemy(entityTypes.enemy_mage, 6);
+				EnemySubmanager.entityTypeAppendEnemy(entityTypes.enemy_mage, 10);
 				entityTypes.projectile_mageProjectile = createEntityType(
 					"Projectile Mage",
 					[ENTITY_TAG.projectile],
@@ -1780,7 +1789,7 @@ global.gameplayManager = {
 					obj_enemySentinel,
 					QUARTER_LAYER.instances
 				);
-				EnemySubmanager.entityTypeAppendEnemy(entityTypes.enemy_sentinel, 18);
+				EnemySubmanager.entityTypeAppendEnemy(entityTypes.enemy_sentinel, 30);
 				entityTypes.projectile_sentinelProjectile = createEntityType(
 					"Projectile Sentinel",
 					[ENTITY_TAG.projectile],
@@ -2446,7 +2455,6 @@ global.gameplayManager = {
 					with (extraInfoI.instance) {
 						if (place_meeting(x, y, instI)) {
 							extraInfoI.slash.hitFunction(instI);
-							show_debug_message(instI);
 							EntityManager.instTargetListRemove(instI);
 						}
 					}

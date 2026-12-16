@@ -7,5 +7,5 @@ if (!isControlled && canLeaveStack == 0) {
 	instance_destroy();
 }
 
-if (INPUT_VALUE_COMMAND.joystick1.isBeingPressed())
+if (INPUT_VALUE_COMMAND.joystick1.isHeld())
 	lastDirection = INPUT_VALUE_COMMAND.joystick1.returnDirection();

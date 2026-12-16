@@ -13,8 +13,14 @@ function EntityTargetList() : EntitySample() constructor {
 			) continue;
 			var isDeleted = funcI(currInst, extraInfoI);
 			if (instance_exists(currInst) && isDeleted) {
-				ds_map_add(deletedMap, currInst.id, undefined);
+				deleteInst(currInst);
 			}
 		}
+	}
+	deleteInst = function(instI) {
+		ds_map_add(deletedMap, instI.id, undefined);
+	}
+	isInstDeleted = function(instI) {
+		return ds_map_exists(deletedMap, instI.id);
 	}
 }

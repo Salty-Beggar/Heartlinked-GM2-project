@@ -85,6 +85,7 @@ function ChaincutterSlashCombo(parent) : EntityAction(parent) constructor {
 		start: function() {
 			isBeingDone = true;
 			resetFramesCurr = resetFrames;
+			actionObject.fireSliceFramesCurr = actionObject.fireSliceFrames;
 			if (!isCycling) {
 				isCycling = true;
 				currIndex = 0;
@@ -113,7 +114,7 @@ function ChaincutterSlashCombo(parent) : EntityAction(parent) constructor {
 						knockback: currSlash.knockback, 
 						dir: currDir
 					}, 
-					function (instI, extraInfoI) {
+					function (instI) {
 						PhysicsMonomanager.applyKnockback(instI.ifPhysics, knockback, dir);
 						EffectSubmanager.riseEffect(
 							EFFECT_TYPE.stun,
@@ -124,10 +125,6 @@ function ChaincutterSlashCombo(parent) : EntityAction(parent) constructor {
 						return true;
 					}
 				),
-				{
-					dmg: currSlash.dmg,
-					knockback: currSlash.knockback,
-				},
 				function () {}
 			); 
 			currDuration = arr[currIndex].duration;
@@ -158,31 +155,11 @@ function ChaincutterSlashCombo(parent) : EntityAction(parent) constructor {
 			isCycling = false;
 		},
 	}
+	cooldown.duration = 22;
 	gloryFrames = 6;
 	gloryFramesCurr = 0;
-	cooldown = {
-		actionObject: other,
-		isBeingDone: false,
-		duration: 22,
-		currDuration: 0,
-		start: function() {
-			isBeingDone = true;
-			actionObject.canBeDoneStack++;
-			currDuration = duration;
-		},
-		step: function() {
-			if (isBeingDone) {
-				currDuration--;
-				if (currDuration == 0) {
-					stop();
-				}
-			}
-		},
-		stop: function() {
-			isBeingDone = false;
-			actionObject.canBeDoneStack--;
-		},
-	};
+	fireSliceFrames = 6;
+	fireSliceFramesCurr = 0;
 	start = function() {
 		isBeingDone = true;
 		canBeDoneStack++;
@@ -202,10 +179,21 @@ function ChaincutterSlashCombo(parent) : EntityAction(parent) constructor {
 				start();
 			}
 		}
+		if (fireSliceFramesCurr > 0) {
+			fireSliceFramesCurr--;
+			if (_p.isInputPressed(INPUT_BUTTON_COMMAND.utility)) {
+				if (_p.fireSlice.tryStart(
+					combo.currIndex == combo.lastIndex
+				)) {
+					stop();
+				}
+			}
+		}
 	}
 	stop = function() {
 		isBeingDone = false;
 		if (combo.isBeingDone) combo.stop();
+		if (animation.isBeingDone) animation.stop();
 		canBeDoneStack--;
 		_p.movement.canBeDoneStack--;
 	}

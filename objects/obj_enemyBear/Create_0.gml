@@ -8,11 +8,13 @@ notifyStunStart = function() {
 	aiManager.canMoveStack++;
 	if (attack.isDelaying) attack.stopDelay();
 	attack.canBeDoneStack++;
+	effectResistance[EFFECT_TYPE.stun] -= STUN_UNIT;
 }
 
 notifyStunEnd = function() {
 	aiManager.canMoveStack--;
 	attack.canBeDoneStack--;
+	effectResistance[EFFECT_TYPE.stun] += STUN_UNIT;
 }
 
 enum bear_aiModes {

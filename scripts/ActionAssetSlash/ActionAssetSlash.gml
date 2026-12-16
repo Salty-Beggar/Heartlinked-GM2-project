@@ -6,7 +6,6 @@ function ActionAssetSlash(
 	directionI,
 	targetListI,
 	hitFuncI,
-	hitFuncExtraInfoI,
 	stopFuncI
 ) constructor {
 	_p = instI;
@@ -17,7 +16,6 @@ function ActionAssetSlash(
 	direction = directionI;
 	targetList = targetListI;
 	hitFunction = hitFuncI;
-	hitFunctionExtraInfo = hitFuncExtraInfoI;
 	stopFunction = stopFuncI;
 	curSlashInst = instance_create_layer(
 		_p.x, _p.y,
@@ -43,7 +41,7 @@ function ActionAssetSlash(
 					with (curSlashInst) {
 						image_angle = direction;
 						if (place_meeting(x, y, instI)) {
-							other.slash.hitFunction(instI, other.slash.hitFunctionExtraInfo);
+							other.slash.hitFunction(instI);
 							return true;
 						}
 					}
