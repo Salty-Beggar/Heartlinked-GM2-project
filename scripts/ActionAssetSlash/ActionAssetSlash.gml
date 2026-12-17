@@ -31,27 +31,31 @@ function ActionAssetSlash(
 	function step() {
 		curSlashInst.x = _p.x;
 		curSlashInst.y = _p.y;
-		targetList.forEachInst(
-			method(
-				{
-					curSlashInst,
-					slash: other
-				}, 
-				function(instI, extraInfoI) {
-					with (curSlashInst) {
-						image_angle = direction;
-						if (place_meeting(x, y, instI)) {
-							other.slash.hitFunction(instI);
-							return true;
-						}
-					}
-					return false;
-				}
-			), 
-			{}
-		);
+		if (!isBeingDone) return;
 		hitFramesCur++;
-		if (hitFramesCur == hitFrames) stop();
+		if (hitFramesCur == hitFrames) {
+			targetList.forEachInst(
+				method(
+					{
+						curSlashInst,
+						slash: other
+					}, 
+					function(instI, extraInfoI) {
+						if (!slash.isBeingDone) return;
+						with (curSlashInst) {
+							image_angle = direction;
+							if (place_meeting(x, y, instI)) {
+								other.slash.hitFunction(instI);
+								return true;
+							}
+						}
+						return false;
+					}
+				), 
+				{}
+			);
+			stop();
+		}
 	}
 	function stop() {
 		isBeingDone = false;

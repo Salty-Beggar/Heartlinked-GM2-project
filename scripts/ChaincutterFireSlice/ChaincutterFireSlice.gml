@@ -2,6 +2,9 @@ function ChaincutterFireSlice(parent) : EntityAction(parent) constructor {
 	walkDist = 33;
 	distance = 99;
 	hitscan = undefined;
+	isStrong = false;
+	dmg = 5;
+	dmgStrong = 7;
 	tryStart = function(isStrongI = false) {
 		if (canBeDoneStack == 0) {
 			start(isStrongI);
@@ -10,17 +13,24 @@ function ChaincutterFireSlice(parent) : EntityAction(parent) constructor {
 	start = function(isStrongI = false) {
 		isBeingDone = true;
 		canBeDoneStack++;
+		isStrong = isStrongI;
 		var currDir = INPUT_VALUE_COMMAND.joystick2.returnDirection(_p);
 		hitscan = new ActionAssetHitscan(
 			_p.x, _p.y,
 			currDir,
 			new EntityTargetList()
-				.interfaces(HealthIFMonomanager),
-			method({}, function() {
-				
+				.interfaces(HealthIFMonomanager)
+				.noEntityTags(ENTITY_TAG.partyMember),
+			method({dmg: (isStrong) ? dmgStrong : dmg}, function(instI) {
+				HealthIFMonomanager.instReceiveDamage(
+					instI,
+					dmg,
+				);
+				EffectSubmanager.riseEffect(EFFECT_TYPE.stun, instI, STUN_UNIT*2);
+				return false;
 			}),
 			method({}, function() {
-				
+				return true;
 			}),
 			method({}, function() {
 				
@@ -68,15 +78,21 @@ function ChaincutterFireSlice(parent) : EntityAction(parent) constructor {
 						);
 					}
 					PhysicsMonomanager.setPos(_p.ifPhysics, stopX, stopY);
+					with (_p) {
+						while (place_meeting(x, y, obj_collision)) {
+							PhysicsMonomanager.setPos(
+								ifPhysics,
+								x - dcos(other.currDir),
+								y + dsin(other.currDir)
+							);
+						}
+					}
 				})
 			)
 			.start();
 	}
 	step = function() {
 		cooldown.step();
-		if (canBeDoneStack == 0 && _p.isInputPressed(INPUT_BUTTON_COMMAND.secondary)) {
-			start();
-		}
 		if (isBeingDone) {
 			hitscan.step();
 		}

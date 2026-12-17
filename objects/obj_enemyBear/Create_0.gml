@@ -159,12 +159,8 @@ attack = {
 		_p.aiManager.curMode = bear_aiModes.slow;
 		_p.aiManager.canMoveStack++;
 		_p.dodge.canBeDoneStack++;
-		var targetList = EntityManager.constructInstTargetList(
-			[ENTITY_TAG.partyMember],
-			[],
-			[],
-			[]
-		);
+		var targetList = new EntityTargetList()
+			.entityTags(ENTITY_TAG.partyMember);
 		_p.slash.startDefault(
 			3,
 			spr_bearAttack,

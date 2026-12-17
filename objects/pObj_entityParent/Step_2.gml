@@ -6,6 +6,7 @@ for (var i = 0; i < EFFECT_TYPE_AMOUNT; i++) {
 	if (!instance_exists(id)) return;
 	if (curEffectType.entitySample.includesInst(id)) {
 		if (effectStacks[i] != 0) {
+			show_debug_message(effectStacks);
 			EffectSubmanager.stepEffect(id, i);
 		}
 	}

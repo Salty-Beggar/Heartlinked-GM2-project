@@ -53,7 +53,7 @@ function EntitySample() constructor {
 				return true;
 		}
 		for (var i = 0; i < INTERFACE_AMOUNT; i++) {
-			if (array_contains(_interfaces, i) && INTERFACE_ARR[i].hasInterface(instI))
+			if (array_contains(_interfaces, INTERFACE_ARR[i]) && INTERFACE_ARR[i].hasInterface(instI))
 				return true;
 		}
 		return false;

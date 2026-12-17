@@ -64,24 +64,28 @@ function ChaincutterSlashCombo(parent) : EntityAction(parent) constructor {
 				flip: 1,
 				dmg: 3,
 				knockback: 3,
-				duration: 12,
+				duration: 14,
+				hitFrame: 2,
 			},
 			{
 				sprite: spr_playerChaincutterSlash,
 				flip: -1,
 				dmg: 3,
 				knockback: 3,
-				duration: 12,
+				duration: 14,
+				hitFrame: 2,
 			},
 			{
 				sprite: spr_playerChaincutterSlashLast,
 				flip: 1,
 				dmg: 6,
 				knockback: 4.5,
-				duration: 12,
+				duration: 14,
+				hitFrame: 2,
 			},
 		],
 		slash: undefined,
+		chainsawSlashDuration: 6,
 		start: function() {
 			isBeingDone = true;
 			resetFramesCurr = resetFrames;
@@ -102,7 +106,7 @@ function ChaincutterSlashCombo(parent) : EntityAction(parent) constructor {
 			actionObject.animation.start(currDir, currIndex);
 			slash = new ActionAssetSlash(
 				_p,
-				2,
+				currSlash.hitFrame,
 				spr_playerChaincutterSlash,
 				currDir,
 				new EntityTargetList()
@@ -143,8 +147,18 @@ function ChaincutterSlashCombo(parent) : EntityAction(parent) constructor {
 				slash.step();
 			}
 			currDuration--;
-			if (currDuration == 0) {
-				stop();
+			if (isBeingDone) {
+				if (
+					currDuration <= chainsawSlashDuration 
+					&& _p.isInputHeld(INPUT_BUTTON_COMMAND.primary)
+					&& currIndex == lastIndex
+				) {
+					if (_p.chainsawSlash.tryStart()) {
+						stop();
+					}
+				} else if (currDuration == 0) {
+					stop();
+				}
 			}
 		},
 		stop: function() {
@@ -156,10 +170,15 @@ function ChaincutterSlashCombo(parent) : EntityAction(parent) constructor {
 		},
 	}
 	cooldown.duration = 22;
-	gloryFrames = 6;
+	gloryFrames = 10;
 	gloryFramesCurr = 0;
 	fireSliceFrames = 6;
 	fireSliceFramesCurr = 0;
+	chainsawSlashFrames = 6;
+	chainsawSlashFramesCurr = 0;
+	canStartChainsawSlash = function() {
+		return chainsawSlashFramesCurr >= chainsawSlashFrames;
+	}
 	start = function() {
 		isBeingDone = true;
 		canBeDoneStack++;
@@ -170,15 +189,24 @@ function ChaincutterSlashCombo(parent) : EntityAction(parent) constructor {
 		cooldown.step();
 		combo.step();
 		animation.step();
-		if (canBeDoneStack == 0 && _p.isInputPressed(INPUT_BUTTON_COMMAND.primary)) {
+		if (
+			(
+				canBeDoneStack == 0 
+				|| isBeingDone
+			) 
+			&& _p.isInputPressed(INPUT_BUTTON_COMMAND.primary)
+		) {
 			gloryFramesCurr = gloryFrames;
 		}
+		
 		if (gloryFramesCurr > 0) {
 			gloryFramesCurr--;
 			if (canBeDoneStack == 0) {
+				gloryFramesCurr = 0;
 				start();
 			}
 		}
+		
 		if (fireSliceFramesCurr > 0) {
 			fireSliceFramesCurr--;
 			if (_p.isInputPressed(INPUT_BUTTON_COMMAND.utility)) {

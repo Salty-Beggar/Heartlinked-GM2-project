@@ -339,6 +339,8 @@ InputManager.initializeInputCommands();
 				#macro DMG_HIT 0.5
 			// ZAP
 				#macro ZAP_UNIT 10
+			// BURN
+				#macro BURN_UNIT 10
 		#macro EnemySubmanager global.gameplayManager.entityManager.enemySubmanager
 			#macro HordeSubmanager EnemySubmanager.hordeSubmanager
 				#macro HORDE_MAX_WAVEAMOUNT 99
@@ -1325,13 +1327,16 @@ global.gameplayManager = {
 			HealthIFMonomanager.instReceiveDamage(instI, dmgI, hlthDmgExtraInfoI);
 		},
 		hlthIfReceiveDamageFuncDefault: function(instI, dmgI, extraInfoI = undefined) {
+			show_debug_message(extraInfoI);
 			extraInfoI ??= {
 				partyDmgExtraInfo: damagePartyInfo.construct_default()
 			}
 			if (!struct_exists(extraInfoI, "partyDmgExtraInfo"))
 				extraInfoI.partyDmgExtraInfo = damagePartyInfo.construct_default();
 			
-			var _e = extraInfoI;
+			extraInfoI.partyDmgExtraInfo ??= damagePartyInfo.construct_default();
+			
+			var _e = extraInfoI.partyDmgExtraInfo;
 			if (
 				instI.damageIFrames == 0 &&
 				(
@@ -1457,6 +1462,7 @@ global.gameplayManager = {
 			#endregion
 			
 			// OBSERVATION_INTERFACE002: Will there be more default arguments for damage reception functions within the health interface?
+			
 			instReceiveDamage: function(instI, dmgI, extraInfoI = {}) {
 				var curIF = instI.ifHlth;
 				if (curIF.curHlth <= 0) return;
@@ -1464,6 +1470,12 @@ global.gameplayManager = {
 					if (instI.effectStacks[i] > 0 && EffectSubmanager.effectTypes[i].healthInterface != undefined) {
 						EffectSubmanager.effectTypes[i].healthInterface.receiveDamageExtra(instI, dmgI, extraInfoI);
 					}
+					if (!instance_exists(instI)) { // OBSERVATION_ENTITY003
+						break;
+					}
+				}
+				if (!instance_exists(instI)) {
+					return;
 				}
 				curIF.receiveDamageExtra(instI, dmgI, extraInfoI);
 				if (curIF.receiveDamageAppliesBase) {
@@ -1717,7 +1729,7 @@ global.gameplayManager = {
 					entityTypes.member_chaincutter = createEntityType(
 						"Member Chaincutter",
 						[ENTITY_TAG.partyMember],
-						obj_playerChaincutterNew,
+						obj_memberChaincutter,
 						QUARTER_LAYER.instances
 					);
 					PartyManager.entityTypeAppendMember(
@@ -2455,9 +2467,10 @@ global.gameplayManager = {
 					with (extraInfoI.instance) {
 						if (place_meeting(x, y, instI)) {
 							extraInfoI.slash.hitFunction(instI);
-							EntityManager.instTargetListRemove(instI);
+							return true;
 						}
 					}
+					return false;
 				}
 				with (slashI) {
 					if (isBeingDone) {
@@ -2465,10 +2478,14 @@ global.gameplayManager = {
 						curSlashInst.y = slashI._p.y;
 						with (curSlashInst) {
 							image_angle = direction;
-							EntityManager.instTargetListForeach(slashI.targetList, _foreach, {
+							slashI.targetList.forEachInst(method({slash: slashI, instance: id}, _foreach), {
 								slash: slashI,
 								instance: id
 							});
+							//EntityManager.instTargetListForeach(slashI.targetList, _foreach, {
+							//	slash: slashI,
+							//	instance: id
+							//});
 						}
 						hitFramesCur++;
 						if (hitFramesCur == hitFrames) stop();
@@ -2479,7 +2496,7 @@ global.gameplayManager = {
 				with (slashI) {
 					isBeingDone = false;
 					_p.notifySlashStop(); // OBSERVATION_ACTIONOBJECT002: Differentiate between default stops and interruption stop.
-					EntityManager.cleanupInstTargetList(targetList);
+					targetList.cleanup();
 					instance_destroy(curSlashInst);
 				}
 			}
